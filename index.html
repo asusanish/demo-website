@@ -753,11 +753,9 @@ INNER PAGES: single-file hash router at the bottom of the script (PG object: #p-
       .ph.ld::after {
         display: none;
       }
-      #life .ph.ld,
       #pg.student-life-page .ph.ld {
         cursor: zoom-in;
       }
-      #life .ph::after,
       #pg.student-life-page .ph::after {
         pointer-events: none;
       }
@@ -1020,7 +1018,6 @@ INNER PAGES: single-file hash router at the bottom of the script (PG object: #p-
         content: "";
         position: absolute;
         inset: 0;
-        pointer-events: none;
         background: linear-gradient(
           0deg,
           rgba(8, 22, 80, 0.85),
@@ -4419,7 +4416,6 @@ INNER PAGES: single-file hash router at the bottom of the script (PG object: #p-
         activities: {
           t: "Student Life",
           s: "Beyond the classroom.",
-          studentLife: true,
           b: [
             T(
               "Always something going on",
@@ -5069,7 +5065,7 @@ INNER PAGES: single-file hash router at the bottom of the script (PG object: #p-
       document.addEventListener("click", (e) => {
         const photo =
           e.target.closest &&
-          e.target.closest("#life .ph, #pg.student-life-page .ph");
+          e.target.closest("#pg.student-life-page .ph");
         const image = photo && photo.querySelector("img");
         if (image && image.complete && image.naturalWidth > 0) {
           e.preventDefault();
