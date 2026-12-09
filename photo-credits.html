@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#081650" />
+    <title>Photo credits | Martyrs’ Memorial +2</title>
+    <style>
+      :root {
+        color-scheme: light;
+        font-family: Arial, sans-serif;
+        color: #0d1b4c;
+        background: #f3f6ff;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        padding: 48px 20px;
+      }
+      main {
+        max-width: 900px;
+        margin: 0 auto;
+      }
+      a {
+        color: #1740c9;
+      }
+      h1 {
+        margin: 28px 0 12px;
+        font-size: clamp(32px, 6vw, 48px);
+      }
+      .intro {
+        max-width: 680px;
+        line-height: 1.65;
+      }
+      #credits {
+        display: grid;
+        gap: 14px;
+        margin: 28px 0;
+        padding: 0;
+        list-style: none;
+      }
+      #credits li {
+        padding: 18px;
+        border: 1px solid #dce3f7;
+        border-radius: 12px;
+        background: #fff;
+      }
+      #credits h2 {
+        margin: 0 0 8px;
+        font-size: 18px;
+        overflow-wrap: anywhere;
+      }
+      #credits p {
+        margin: 6px 0;
+        line-height: 1.55;
+      }
+      #credits .links {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 14px;
+        margin-top: 10px;
+      }
+      #status {
+        line-height: 1.5;
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <a href="index.html">← Back to Martyrs’ Memorial +2</a>
+      <h1>Photo credits</h1>
+      <p class="intro">
+        The illustrative college photos on this demo are locally stored copies
+        sourced from Wikimedia Commons. Each entry identifies the original
+        creator, source, and license. Please see each source for the full license
+        terms.
+      </p>
+      <p id="status" role="status">Loading photo credits…</p>
+      <ul id="credits"></ul>
+    </main>
+    <script>
+      const list = document.querySelector("#credits");
+      const status = document.querySelector("#status");
+
+      fetch("images/college/photo-credits.json")
+        .then((response) => {
+          if (!response.ok) {
+            throw new Error(`Could not load photo credits (${response.status}).`);
+          }
+          return response.json();
+        })
+        .then((entries) => {
+          entries.forEach((entry) => {
+            const item = document.createElement("li");
+            const title = document.createElement("h2");
+            const creator = document.createElement("p");
+            const license = document.createElement("p");
+            const links = document.createElement("p");
+            const source = document.createElement("a");
+
+            title.textContent = entry.title.replace(/^File:/, "");
+            creator.textContent = `Creator: ${entry.creator}`;
+            license.textContent = `License: ${entry.license}`;
+            source.href = entry.source;
+            source.textContent = "Original source";
+            source.target = "_blank";
+            source.rel = "noopener noreferrer";
+            links.className = "links";
+            links.append(source);
+
+            if (entry.licenseUrl) {
+              const licenseLink = document.createElement("a");
+              licenseLink.href = entry.licenseUrl;
+              licenseLink.textContent = "License terms";
+              licenseLink.target = "_blank";
+              licenseLink.rel = "noopener noreferrer";
+              links.append(licenseLink);
+            }
+
+            item.append(title, creator, license, links);
+            list.append(item);
+          });
+          status.textContent = `${entries.length} photo sources`;
+        })
+        .catch((error) => {
+          status.textContent = "Photo credits could not be loaded.";
+          console.error(error);
+        });
+    </script>
+  </body>
+</html>

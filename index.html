@@ -3289,7 +3289,10 @@ INNER PAGES: single-file hash router at the bottom of the script (PG object: #p-
             </ul>
           </div>
         </div>
-        <p class="cp">© 2026 Martyrs’ Memorial +2. All rights reserved.</p>
+        <p class="cp">
+          © 2026 Martyrs’ Memorial +2. All rights reserved. |
+          <a href="photo-credits.html">Photo credits</a>
+        </p>
       </div>
     </footer>
 
@@ -3306,6 +3309,7 @@ INNER PAGES: single-file hash router at the bottom of the script (PG object: #p-
       <p id="photo-viewer-caption"></p>
     </dialog>
 
+    <script src="images/college/photo-map.js"></script>
     <script>
       const $ = (s) => document.querySelector(s);
       const menu = [
@@ -4650,6 +4654,15 @@ INNER PAGES: single-file hash router at the bottom of the script (PG object: #p-
       };
       const photoUse = {};
       function photoFor(label) {
+        const mappedPhoto =
+          window.COLLEGE_PHOTO_MAP && window.COLLEGE_PHOTO_MAP[label];
+        if (Array.isArray(mappedPhoto) && mappedPhoto.length) {
+          const index = photoUse[label] || 0;
+          photoUse[label] = index + 1;
+          return mappedPhoto[index % mappedPhoto.length];
+        }
+        if (mappedPhoto) return mappedPhoto;
+        console.warn(`No curated photo mapping for "${label}"`);
         const name = (label || "").toLowerCase();
         let group, photos;
         if (/(hero|campus|building|entrance|facility)/.test(name)) {
@@ -5089,6 +5102,9 @@ INNER PAGES: single-file hash router at the bottom of the script (PG object: #p-
       $("#photo-viewer-close").addEventListener("click", () =>
         $("#photo-viewer").close(),
       );
+      $("#photo-viewer").addEventListener("keydown", (e) => {
+        if (e.key === "Escape") $("#photo-viewer").close();
+      });
       $("#photo-viewer").addEventListener("click", (e) => {
         if (e.target === $("#photo-viewer")) $("#photo-viewer").close();
       });
