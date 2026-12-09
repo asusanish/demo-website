@@ -753,6 +753,69 @@ INNER PAGES: single-file hash router at the bottom of the script (PG object: #p-
       .ph.ld::after {
         display: none;
       }
+      #life .ph.ld,
+      #pg.student-life-page .ph.ld {
+        cursor: zoom-in;
+      }
+      #life .ph::after,
+      #pg.student-life-page .ph::after {
+        pointer-events: none;
+      }
+      #photo-viewer {
+        position: fixed;
+        inset: 0;
+        width: 100%;
+        max-width: none;
+        height: 100%;
+        max-height: none;
+        margin: 0;
+        padding: 56px 24px 24px;
+        border: 0;
+        background: rgba(8, 22, 80, 0.97);
+        color: #fff;
+      }
+      #photo-viewer[open] {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 12px;
+      }
+      #photo-viewer::backdrop {
+        background: rgba(8, 22, 80, 0.88);
+      }
+      #photo-viewer-image {
+        display: block;
+        max-width: 100%;
+        max-height: calc(100vh - 112px);
+        max-height: calc(100dvh - 112px);
+        object-fit: contain;
+      }
+      #photo-viewer-caption {
+        margin: 0;
+        color: rgba(255, 255, 255, 0.8);
+        font: 500 11px Poppins, sans-serif;
+        letter-spacing: 0.14em;
+        text-align: center;
+        text-transform: uppercase;
+      }
+      .photo-viewer-close {
+        position: absolute;
+        top: 16px;
+        right: 16px;
+        z-index: 1;
+        display: grid;
+        width: 44px;
+        height: 44px;
+        padding: 0;
+        place-items: center;
+        border: 1px solid rgba(255, 255, 255, 0.45);
+        border-radius: 50%;
+        background: rgba(255, 255, 255, 0.12);
+        color: #fff;
+        cursor: pointer;
+        font: 32px/1 Poppins, sans-serif;
+      }
       .crn,
       .visual {
         position: relative;
@@ -957,6 +1020,7 @@ INNER PAGES: single-file hash router at the bottom of the script (PG object: #p-
         content: "";
         position: absolute;
         inset: 0;
+        pointer-events: none;
         background: linear-gradient(
           0deg,
           rgba(8, 22, 80, 0.85),
@@ -3232,6 +3296,19 @@ INNER PAGES: single-file hash router at the bottom of the script (PG object: #p-
       </div>
     </footer>
 
+    <dialog id="photo-viewer" aria-label="Full-screen photo">
+      <button
+        class="photo-viewer-close"
+        id="photo-viewer-close"
+        type="button"
+        aria-label="Close photo"
+      >
+        &times;
+      </button>
+      <img id="photo-viewer-image" alt="" />
+      <p id="photo-viewer-caption"></p>
+    </dialog>
+
     <script>
       const $ = (s) => document.querySelector(s);
       const menu = [
@@ -4342,6 +4419,7 @@ INNER PAGES: single-file hash router at the bottom of the script (PG object: #p-
         activities: {
           t: "Student Life",
           s: "Beyond the classroom.",
+          studentLife: true,
           b: [
             T(
               "Always something going on",
@@ -4548,6 +4626,7 @@ INNER PAGES: single-file hash router at the bottom of the script (PG object: #p-
           t,
           s,
           u: 1,
+          studentLife: true,
           b: [
             ["mas", "", l.split(",")],
             ["back", "#p-activities", "Back to Student life"],
@@ -4718,6 +4797,7 @@ INNER PAGES: single-file hash router at the bottom of the script (PG object: #p-
               t: i[0],
               s: i[1],
               u: 1,
+              studentLife: true,
               b: [
                 ["mas", "", ALAB],
                 ["back", "#p-activities", "Back to Student life"],
@@ -4893,6 +4973,7 @@ INNER PAGES: single-file hash router at the bottom of the script (PG object: #p-
         const h = location.hash.slice(1),
           p = h.startsWith("p-") && PG[h.slice(2)];
         if (p) {
+          pgEl.classList.toggle("student-life-page", !!p.studentLife);
           pgEl.innerHTML =
             `<div class='pb'><div class='wrap'><small><a href='#top'>Home</a> / ${p.u ? `<a href='#p-activities'>Student Life</a> / ` : ""}${p.t}</small><h1>${p.t}</h1><p>${p.s}</p></div></div>` +
             p.b.map(blk).join("");
@@ -4986,6 +5067,19 @@ INNER PAGES: single-file hash router at the bottom of the script (PG object: #p-
         }),
       );
       document.addEventListener("click", (e) => {
+        const photo =
+          e.target.closest &&
+          e.target.closest("#life .ph, #pg.student-life-page .ph");
+        const image = photo && photo.querySelector("img");
+        if (image && image.complete && image.naturalWidth > 0) {
+          e.preventDefault();
+          $("#photo-viewer-image").src = image.currentSrc || image.src;
+          $("#photo-viewer-image").alt = image.alt;
+          $("#photo-viewer-caption").textContent =
+            photo.dataset.l || image.alt;
+          $("#photo-viewer").showModal();
+          return;
+        }
         const a = e.target.closest('a[href^="#"]');
         if (!a || pgEl.hidden) return;
         const h = a.getAttribute("href").slice(1);
@@ -4995,6 +5089,17 @@ INNER PAGES: single-file hash router at the bottom of the script (PG object: #p-
           history.replaceState(null, "", "#" + h);
         } catch (_) {}
         goHome(h);
+      });
+      $("#photo-viewer-close").addEventListener("click", () =>
+        $("#photo-viewer").close(),
+      );
+      $("#photo-viewer").addEventListener("click", (e) => {
+        if (e.target === $("#photo-viewer")) $("#photo-viewer").close();
+      });
+      $("#photo-viewer").addEventListener("close", () => {
+        $("#photo-viewer-image").removeAttribute("src");
+        $("#photo-viewer-image").alt = "";
+        $("#photo-viewer-caption").textContent = "";
       });
       lazyScan();
       addEventListener("hashchange", route);
