@@ -1,0 +1,5003 @@
+<!doctype html>
+<!--
+HANDOFF NOTES (for the next developer / AI agent)
+Project: frontend demo website for Martyrs’ Memorial +2 (Nepal +2 college, Science + Management). Pitch demo, no backend.
+Brand: royal blue (#1740c9, navy #081650) + yellow (#ffc928). Fonts: Poppins (body) + Fraunces (headings, for a warmer, less templated feel). The college logo appears in the nav and footer.
+Structure modelled on uniglobecollege.edu.np: nav dropdowns (mobile hamburger) > hero > about > principal message + stats >  why choose > programs (pinned horizontal scroll) > success stories > student life > gallery > students’ thoughts > alumni > FAQs > notices > events > admission form (#apply, front-end only) > footer.
+Content is placeholder and lives in the JS arrays at the bottom (menu, notices, life, gal, stories, voices, events, faqs). Illustrative CC0 school photos are stored in images/college; replace them with Martyrs’ Memorial photography before production.
+Motion stack: Lenis smooth scroll driven by gsap.ticker + GSAP ScrollTrigger (reveals, pin/scrub), Lucide icons. Hero is a full-bleed photo loaded from the local illustrative photo set. Do NOT add Locomotive Scroll (conflicts with Lenis).
+PLAN: 1) finalize design with the client 2) port to React + Vite (components per section, data in src/data.js, Framer Motion for reveals/accordion/story switcher) 3) later move to Next.js full stack (notices, admissions, gallery, events need a CMS/DB + admin panel).
+INNER PAGES: single-file hash router at the bottom of the script (PG object: #p-about, #p-message, #p-facilities, #p-science, #p-management, #p-team, #p-activities, #p-notices, #p-events, #p-downloads, #p-contact). Nav links are mapped to pages by text (rt function). Port each PG entry to a React route/page. TODO: real photos, real text, real contact details, notice PDF downloads, working admission form, SEO meta.
+-->
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, viewport-fit=cover"
+    />
+    <title>Martyrs’ Memorial +2 Demo</title>
+    <meta
+      name="claude:search"
+      content="Demo website for Martyrs’ Memorial +2, a Nepali Science and Management college, in royal blue and yellow with soft rounded cards, photo galleries, admission steps, notices, events and contact pages. Also known as a college website mockup."
+    />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&display=swap"
+      rel="stylesheet"
+    />
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/lenis@1.1.13/dist/lenis.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/lucide@0.462.0/dist/umd/lucide.min.js"></script>
+    <style>
+      :root {
+        --blue: #1740c9;
+        --navy: #081650;
+        --yel: #ffc928;
+        --bg: #fff;
+        --soft: #f3f6ff;
+        --ink: #0d1b4c;
+        --mute: #5a6690;
+        --line: rgba(13, 27, 76, 0.12);
+        box-sizing: border-box;
+        padding-top: env(safe-area-inset-top, 0px);
+        padding-bottom: env(safe-area-inset-bottom, 0px);
+      }
+      html {
+        scroll-padding-top: env(safe-area-inset-top, 0px);
+      }
+      * {
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
+      }
+      html.lenis,
+      html.lenis body {
+        height: auto;
+      }
+      .lenis.lenis-smooth {
+        scroll-behavior: auto !important;
+      }
+      body {
+        background: var(--bg);
+        color: var(--ink);
+        font-family: Poppins, sans-serif;
+        line-height: 1.6;
+        overflow-x: hidden;
+      }
+      h1,
+      h2,
+      h3 {
+        font-family: Poppins, sans-serif;
+        font-weight: 700;
+        line-height: 1.05;
+        letter-spacing: -0.02em;
+      }
+      a {
+        color: inherit;
+        text-decoration: none;
+      }
+      .wrap {
+        max-width: 1200px;
+        margin: 0 auto;
+        padding: 0 24px;
+      }
+      section {
+        padding: 110px 0;
+        position: relative;
+      }
+      .eyebrow {
+        color: var(--blue);
+        font-size: 13px;
+        letter-spacing: 0.2em;
+        text-transform: uppercase;
+        font-weight: 600;
+        margin-bottom: 16px;
+        display: block;
+      }
+      .dk .eyebrow,
+      .hero .eyebrow {
+        color: var(--yel);
+      }
+      h2 {
+        font-size: clamp(32px, 4.6vw, 56px);
+        margin-bottom: 22px;
+      }
+      .lead {
+        color: var(--mute);
+        font-size: 18px;
+        max-width: 560px;
+      }
+      .dk {
+        background: var(--blue);
+        color: #fff;
+      }
+      .dk .lead {
+        color: #cdd8ff;
+      }
+      .soft {
+        background: var(--soft);
+      }
+      .btn {
+        display: inline-flex;
+        gap: 8px;
+        align-items: center;
+        padding: 14px 26px;
+        background: var(--yel);
+        color: #111;
+        font-weight: 600;
+        border: 0;
+        cursor: pointer;
+        font-size: 15px;
+        transition: transform 0.2s;
+      }
+      .btn:hover {
+        transform: translateY(-2px);
+      }
+      .btn.ghost {
+        background: transparent;
+        color: #fff;
+        border: 1px solid rgba(255, 255, 255, 0.4);
+      }
+      nav {
+        position: fixed;
+        top: 0;
+        left: 0;
+        right: 0;
+        z-index: 50;
+        padding: 12px 0;
+        background: rgba(8, 22, 80, 0.88);
+        backdrop-filter: blur(14px);
+        color: #fff;
+      }
+      nav .wrap {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 16px;
+      }
+      .logo {
+        font-family: Poppins, sans-serif;
+        font-weight: 700;
+        font-size: 19px;
+        display: flex;
+        gap: 10px;
+        align-items: center;
+      }
+      .logo-image {
+        display: block;
+        width: 40px;
+        height: 40px;
+        flex: 0 0 auto;
+        object-fit: contain;
+      }
+      .links {
+        display: flex;
+        gap: 6px;
+        font-size: 14px;
+      }
+      .dd {
+        position: relative;
+      }
+      .dd > a {
+        display: block;
+        padding: 10px 12px;
+        color: #d6defc;
+      }
+      .dd:hover > a {
+        color: #fff;
+      }
+      .dd ul {
+        position: absolute;
+        top: 100%;
+        left: 0;
+        min-width: 230px;
+        background: #fff;
+        color: var(--ink);
+        list-style: none;
+        padding: 8px;
+        box-shadow: 0 20px 40px rgba(0, 0, 0, 0.25);
+        opacity: 0;
+        visibility: hidden;
+        transform: translateY(8px);
+        transition: 0.25s;
+      }
+      .dd:hover ul {
+        opacity: 1;
+        visibility: visible;
+        transform: none;
+      }
+      .dd li a {
+        display: block;
+        padding: 9px 12px;
+        font-size: 14px;
+      }
+      .dd li a:hover {
+        background: var(--soft);
+        color: var(--blue);
+      }
+      @media (max-width: 1180px) {
+        .links {
+          display: none;
+        }
+      }
+      .hero {
+        min-height: 100vh;
+        display: flex;
+        align-items: center;
+        padding-top: 100px;
+        overflow: hidden;
+        position: relative;
+        background: radial-gradient(
+          circle at 75% 40%,
+          #1f4fe0,
+          var(--navy) 70%
+        );
+        color: #fff;
+      }
+      .hero canvas {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+      }
+      .hero .wrap {
+        position: relative;
+        z-index: 2;
+      }
+      .hero h1 {
+        font-size: clamp(46px, 9vw, 118px);
+        max-width: 11ch;
+      }
+      .hero h1 .w {
+        display: inline-block;
+        overflow: hidden;
+        vertical-align: top;
+        padding-bottom: 0.08em;
+      }
+      .hero h1 .w span {
+        display: inline-block;
+      }
+      .hero p {
+        max-width: 520px;
+        color: #cdd8ff;
+        font-size: 19px;
+        margin: 26px 0 34px;
+      }
+      .row {
+        display: flex;
+        gap: 14px;
+        flex-wrap: wrap;
+      }
+      .two {
+        display: grid;
+        grid-template-columns: 1.1fr 1fr;
+        gap: 60px;
+        align-items: center;
+      }
+      @media (max-width: 800px) {
+        .two {
+          grid-template-columns: 1fr;
+        }
+      }
+      .visual {
+        aspect-ratio: 4/5;
+        background: linear-gradient(145deg, #2a55e6, var(--navy));
+        display: grid;
+        place-items: center;
+        color: #9fb4ff;
+        font-size: 13px;
+        letter-spacing: 0.2em;
+        text-transform: uppercase;
+      }
+      .pin {
+        height: 100vh;
+        overflow: hidden;
+        display: flex;
+        align-items: center;
+        background: var(--navy);
+        color: #fff;
+      }
+      .track {
+        display: flex;
+        gap: 28px;
+        padding: 0 6vw;
+        will-change: transform;
+      }
+      .intro {
+        flex: 0 0 min(420px, 80vw);
+      }
+      .intro .eyebrow {
+        color: var(--yel);
+      }
+      .intro .lead {
+        color: #b9c7ff;
+      }
+      .card {
+        flex: 0 0 min(640px, 84vw);
+        height: 540px;
+        padding: 40px;
+        background: linear-gradient(160deg, #1740c9, #0d2a8f);
+        border: 1px solid rgba(255, 255, 255, 0.15);
+        display: flex;
+        flex-direction: column;
+        justify-content: flex-end;
+        position: relative;
+        overflow: hidden;
+        transition: transform 0.4s;
+      }
+      .card:not(.join)::before {
+        z-index: 1;
+      }
+      .card:not(.join)::after {
+        content: "";
+        position: absolute;
+        inset: 0;
+        z-index: 1;
+        background: linear-gradient(
+          180deg,
+          rgba(8, 22, 80, 0.12) 0%,
+          rgba(8, 22, 80, 0.94) 100%
+        );
+        pointer-events: none;
+      }
+      .card:not(.join) > .program-photo {
+        position: absolute;
+        inset: 0;
+        z-index: 0;
+      }
+      .card:not(.join) > :not(.program-photo) {
+        position: relative;
+        z-index: 2;
+      }
+      .card:hover {
+        transform: translateY(-10px);
+      }
+      .card::before {
+        content: "";
+        position: absolute;
+        top: -90px;
+        right: -90px;
+        width: 300px;
+        height: 300px;
+        background: var(--yel);
+        filter: blur(80px);
+        opacity: 0.35;
+      }
+      .card h3 {
+        font-size: 50px;
+        margin-bottom: 14px;
+        position: relative;
+      }
+      .card p {
+        color: #cdd8ff;
+        position: relative;
+        max-width: 480px;
+      }
+      .card .btn {
+        position: relative;
+        margin-top: 24px;
+        align-self: flex-start;
+      }
+      .tags {
+        display: flex;
+        gap: 8px;
+        flex-wrap: wrap;
+        margin-top: 18px;
+        position: relative;
+      }
+      .tags span {
+        border: 1px solid rgba(255, 255, 255, 0.3);
+        padding: 4px 12px;
+        font-size: 12px;
+      }
+      .card.join {
+        background: var(--yel);
+        color: var(--navy);
+      }
+      .card.join p {
+        color: #4a3d05;
+      }
+      .card.join::before {
+        background: #fff;
+      }
+      .card.join .btn {
+        background: var(--navy);
+        color: #fff;
+      }
+      .grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+        gap: 18px;
+        margin-top: 44px;
+      }
+      .tile {
+        padding: 32px;
+        background: #fff;
+        border: 1px solid var(--line);
+        min-height: 220px;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        transition: 0.3s;
+      }
+      .tile:hover {
+        transform: translateY(-6px);
+        border-color: var(--blue);
+        box-shadow: 0 18px 40px rgba(23, 64, 201, 0.15);
+      }
+      .tile svg {
+        color: var(--blue);
+        width: 34px;
+        height: 34px;
+      }
+      .tile h3 {
+        font-size: 26px;
+      }
+      .quote {
+        font-family: Poppins, sans-serif;
+        font-size: clamp(24px, 3.4vw, 40px);
+        line-height: 1.25;
+        max-width: 900px;
+        min-height: 140px;
+      }
+      .dots {
+        display: flex;
+        gap: 8px;
+        margin-top: 32px;
+      }
+      .dots button {
+        width: 36px;
+        height: 4px;
+        border: 0;
+        background: rgba(255, 255, 255, 0.3);
+        cursor: pointer;
+      }
+      .dots button.on {
+        background: var(--yel);
+      }
+      .gal {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        grid-auto-rows: 190px;
+        gap: 14px;
+        margin-top: 44px;
+      }
+      .gal div {
+        background: linear-gradient(145deg, var(--blue), var(--navy));
+        display: flex;
+        align-items: flex-end;
+        padding: 16px;
+        color: #fff;
+        font-size: 13px;
+        transition: transform 0.4s;
+      }
+      .gal div:hover {
+        transform: scale(1.03);
+      }
+      .gal div:nth-child(1) {
+        grid-column: span 2;
+        grid-row: span 2;
+      }
+      .gal div:nth-child(4) {
+        grid-row: span 2;
+      }
+      .gal div:nth-child(2n) {
+        background: linear-gradient(145deg, #ffd957, #f0a800);
+        color: var(--navy);
+      }
+      @media (max-width: 800px) {
+        .gal {
+          grid-template-columns: repeat(2, 1fr);
+        }
+      }
+      .voices {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+        gap: 18px;
+        margin-top: 40px;
+      }
+      .voice {
+        padding: 28px;
+        background: #fff;
+        border: 1px solid var(--line);
+      }
+      .av {
+        width: 64px;
+        height: 64px;
+        background: linear-gradient(145deg, var(--yel), #f0a800);
+        margin-bottom: 16px;
+      }
+      .voice small {
+        color: var(--blue);
+        font-weight: 600;
+      }
+      .ev {
+        display: grid;
+        grid-template-columns: 90px 1fr auto;
+        gap: 24px;
+        align-items: center;
+        padding: 26px 0;
+        border-top: 1px solid var(--line);
+        transition: transform 0.3s;
+      }
+      .ev:hover {
+        transform: translateX(12px);
+      }
+      .ev b {
+        font-family: Poppins, sans-serif;
+        font-size: 34px;
+        color: var(--blue);
+      }
+      .ev h3 {
+        font-size: 26px;
+      }
+      .ev p {
+        color: var(--mute);
+      }
+      .faq {
+        border-top: 1px solid var(--line);
+      }
+      .faq button {
+        width: 100%;
+        background: none;
+        border: 0;
+        color: var(--ink);
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 22px 0;
+        font: 600 18px Poppins;
+        cursor: pointer;
+        text-align: left;
+      }
+      .faq .a {
+        height: 0;
+        overflow: hidden;
+      }
+      .faq p {
+        color: var(--mute);
+        padding-bottom: 22px;
+        max-width: 700px;
+      }
+      footer {
+        background: var(--navy);
+        color: #b9c7ff;
+        padding: 70px 0 30px;
+        font-size: 14px;
+      }
+      footer .cols {
+        display: grid;
+        grid-template-columns: 1.4fr 1fr 1.2fr;
+        gap: 40px;
+      }
+      @media (max-width: 800px) {
+        footer .cols {
+          grid-template-columns: 1fr;
+        }
+      }
+      footer h4 {
+        color: #fff;
+        font-family: Poppins, sans-serif;
+        font-size: 20px;
+        margin-bottom: 14px;
+      }
+      .footer-brand {
+        display: flex;
+        align-items: center;
+        gap: 14px;
+        margin-bottom: 14px;
+      }
+      .footer-logo {
+        width: 52px;
+        height: 52px;
+        object-fit: contain;
+        flex: 0 0 auto;
+      }
+      .footer-brand h4 {
+        margin: 0;
+      }
+      footer li {
+        list-style: none;
+        margin-bottom: 8px;
+      }
+      footer .cp {
+        border-top: 1px solid rgba(255, 255, 255, 0.12);
+        margin-top: 40px;
+        padding-top: 20px;
+      }
+      #bar {
+        position: fixed;
+        top: 0;
+        left: 0;
+        height: 3px;
+        background: var(--yel);
+        z-index: 60;
+        width: 100%;
+        transform-origin: 0 50%;
+        transform: scaleX(0);
+      }
+      .tick {
+        background: var(--yel);
+        color: var(--navy);
+        overflow: hidden;
+        white-space: nowrap;
+        padding: 12px 0;
+        font-weight: 600;
+        font-size: 14px;
+      }
+      .tk {
+        display: inline-block;
+        animation: mq 45s linear infinite;
+      }
+      .tk span {
+        margin: 0 30px;
+      }
+      .tick:hover .tk {
+        animation-play-state: paused;
+      }
+      @keyframes mq {
+        to {
+          transform: translateX(-50%);
+        }
+      }
+      .chips {
+        display: flex;
+        gap: 8px;
+        flex-wrap: wrap;
+        margin: 8px 0 28px;
+      }
+      .chips button {
+        border: 1px solid var(--line);
+        background: #fff;
+        padding: 8px 18px;
+        font: 500 14px Poppins;
+        color: var(--ink);
+        cursor: pointer;
+        transition: 0.2s;
+      }
+      .chips button.on {
+        background: var(--blue);
+        color: #fff;
+        border-color: var(--blue);
+      }
+      .nt {
+        display: grid;
+        grid-template-columns: 80px 1fr auto;
+        gap: 20px;
+        align-items: center;
+        padding: 20px 24px;
+        background: #fff;
+        border: 1px solid var(--line);
+        margin-bottom: 12px;
+        transition: 0.3s;
+        cursor: pointer;
+      }
+      .nt:hover {
+        border-color: var(--blue);
+        transform: translateX(8px);
+      }
+      .nt .d {
+        text-align: center;
+        font-family: Poppins, sans-serif;
+        line-height: 1;
+      }
+      .nt .d b {
+        display: block;
+        font-size: 34px;
+        color: var(--blue);
+      }
+      .nt .d small {
+        font: 12px Poppins;
+        color: var(--mute);
+        text-transform: uppercase;
+      }
+      .nt h3 {
+        font-size: 21px;
+      }
+      .nt .tag {
+        display: inline-block;
+        background: var(--yel);
+        color: var(--navy);
+        font: 600 11px Poppins;
+        padding: 2px 10px;
+        margin-bottom: 6px;
+      }
+      .nt svg {
+        color: var(--blue);
+      }
+      .ph {
+        position: relative;
+        overflow: hidden;
+        background:
+          repeating-linear-gradient(
+            135deg,
+            rgba(255, 255, 255, 0.05) 0 14px,
+            transparent 14px 28px
+          ),
+          linear-gradient(135deg, #2a55e6, #081650);
+      }
+      .ph.y {
+        background:
+          repeating-linear-gradient(
+            135deg,
+            rgba(8, 22, 80, 0.06) 0 14px,
+            transparent 14px 28px
+          ),
+          linear-gradient(135deg, #ffd957, #f0a800);
+      }
+      .ph::after {
+        content: attr(data-l);
+        position: absolute;
+        left: 14px;
+        bottom: 12px;
+        font: 600 11px Poppins;
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+        color: rgba(255, 255, 255, 0.75);
+        z-index: 2;
+      }
+      .ph.y::after {
+        color: rgba(8, 22, 80, 0.7);
+      }
+      .ph img {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+      }
+      .ph.ld::after {
+        display: none;
+      }
+      .crn,
+      .visual {
+        position: relative;
+      }
+      .crn::before,
+      .visual::before {
+        content: "";
+        position: absolute;
+        inset: 12px;
+        z-index: 3;
+        pointer-events: none;
+        background:
+          linear-gradient(var(--yel), var(--yel)) 0 0/30px 3px,
+          linear-gradient(var(--yel), var(--yel)) 0 0/3px 30px,
+          linear-gradient(var(--yel), var(--yel)) 100% 100%/30px 3px,
+          linear-gradient(var(--yel), var(--yel)) 100% 100%/3px 30px;
+        background-repeat: no-repeat;
+      }
+      .visual {
+        background:
+          repeating-linear-gradient(
+            135deg,
+            rgba(255, 255, 255, 0.05) 0 14px,
+            transparent 14px 28px
+          ),
+          linear-gradient(145deg, #2a55e6, var(--navy));
+      }
+      .card::before {
+        background: radial-gradient(
+          circle,
+          rgba(255, 201, 40, 0.45),
+          transparent 70%
+        );
+        filter: none;
+      }
+      .track {
+        align-items: center;
+      }
+      .hero {
+        align-items: flex-end;
+        padding: 0 0 90px;
+        background: var(--navy);
+      }
+      .hero > .ph {
+        position: absolute;
+        inset: -6% 0;
+        z-index: 0;
+      }
+      .hero::after {
+        content: "";
+        position: absolute;
+        inset: 0;
+        z-index: 1;
+        background:
+          linear-gradient(
+            90deg,
+            rgba(8, 22, 80, 0.72),
+            rgba(8, 22, 80, 0.14) 48%,
+            transparent 78%
+          ),
+          linear-gradient(0deg, rgba(8, 22, 80, 0.48), transparent 42%);
+      }
+      .hero .ph::after {
+        left: auto;
+        right: 24px;
+        top: 90px;
+        bottom: auto;
+      }
+      .hero h1 {
+        font-size: clamp(48px, 9vw, 120px);
+        max-width: 12ch;
+      }
+      .nr {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+      }
+      .burger {
+        display: none;
+        width: 44px;
+        height: 44px;
+        background: none;
+        border: 1px solid rgba(255, 255, 255, 0.35);
+        cursor: pointer;
+        position: relative;
+      }
+      .burger span {
+        position: absolute;
+        left: 11px;
+        right: 11px;
+        height: 2px;
+        background: #fff;
+        transition: 0.3s;
+      }
+      .burger span:nth-child(1) {
+        top: 16px;
+      }
+      .burger span:nth-child(2) {
+        top: 26px;
+      }
+      .burger.open span:nth-child(1) {
+        top: 21px;
+        transform: rotate(45deg);
+      }
+      .burger.open span:nth-child(2) {
+        top: 21px;
+        transform: rotate(-45deg);
+      }
+      @media (max-width: 1180px) {
+        .burger {
+          display: block;
+        }
+      }
+      @media (max-width: 520px) {
+        nav .btn {
+          display: none;
+        }
+        .logo {
+          font-size: 16px;
+        }
+      }
+      .mm {
+        position: fixed;
+        inset: 0;
+        z-index: 45;
+        background: var(--navy);
+        color: #fff;
+        padding: 90px 24px 40px;
+        overflow: auto;
+      }
+      .mg {
+        border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+      }
+      .mh {
+        width: 100%;
+        background: none;
+        border: 0;
+        color: #fff;
+        font:
+          600 22px Poppins,
+          sans-serif;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 18px 0;
+        cursor: pointer;
+        text-align: left;
+      }
+      .mg ul {
+        list-style: none;
+        height: 0;
+        overflow: hidden;
+      }
+      .mg li a {
+        display: block;
+        padding: 10px 0 10px 14px;
+        color: #b9c7ff;
+        border-left: 2px solid var(--yel);
+        margin-bottom: 4px;
+      }
+      .mm .btn {
+        margin-top: 28px;
+      }
+      .story-layout {
+        display: grid;
+        grid-template-columns: 0.7fr 1.3fr;
+        gap: 60px;
+        align-items: center;
+      }
+      .sp {
+        aspect-ratio: 4/5;
+        max-width: 340px;
+        width: 100%;
+      }
+      @media (max-width: 800px) {
+        .story-layout {
+          grid-template-columns: 1fr;
+          gap: 32px;
+        }
+      }
+      .lf {
+        display: flex;
+        gap: 14px;
+        height: 460px;
+        margin-top: 44px;
+      }
+      .lp {
+        flex: 1;
+        position: relative;
+        background: var(--blue);
+        color: #fff;
+        overflow: hidden;
+        transition: flex 0.6s cubic-bezier(0.22, 1, 0.36, 1);
+      }
+      .lp .im {
+        position: absolute;
+        inset: 0;
+        clip-path: inset(100% 0 0 0);
+        transition: clip-path 0.7s cubic-bezier(0.22, 1, 0.36, 1);
+      }
+      .lp .im::before {
+        content: "";
+        position: absolute;
+        inset: 0;
+        background: linear-gradient(
+          0deg,
+          rgba(8, 22, 80, 0.85),
+          transparent 65%
+        );
+        z-index: 1;
+      }
+      .lp .im::after {
+        top: 14px;
+        bottom: auto;
+      }
+      .ln {
+        position: absolute;
+        left: 28px;
+        bottom: 28px;
+        right: 28px;
+        z-index: 3;
+      }
+      .ln svg {
+        width: 34px;
+        height: 34px;
+        color: var(--yel);
+        margin-bottom: 12px;
+      }
+      .ln h3 {
+        font-size: 32px;
+      }
+      .ln p {
+        font-size: 12px;
+        opacity: 0.8;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+      }
+
+      .pin.lt {
+        background: var(--soft);
+        color: var(--ink);
+      }
+      .pin.lt .intro .eyebrow {
+        color: var(--blue);
+      }
+      .pin.lt .intro .lead {
+        color: var(--mute);
+      }
+      .gi {
+        flex: 0 0 min(380px, 72vw);
+        margin: 0;
+      }
+      .av {
+        width: 100%;
+        height: auto;
+        aspect-ratio: 1;
+        margin-bottom: 18px;
+      }
+      .al {
+        background: var(--navy);
+        color: #fff;
+      }
+      .al .eyebrow {
+        color: var(--yel);
+      }
+      .al .lead {
+        color: #b9c7ff;
+      }
+      .ast {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+        gap: 1px;
+        background: rgba(255, 255, 255, 0.15);
+        margin: 36px 0 48px;
+      }
+      .ast div {
+        background: var(--navy);
+        padding: 26px;
+      }
+      .ast b {
+        font:
+          700 44px Poppins,
+          sans-serif;
+        color: var(--yel);
+        display: block;
+        line-height: 1.1;
+      }
+      .ast span {
+        font-size: 13px;
+        color: #b9c7ff;
+      }
+      .alg {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+        gap: 22px;
+      }
+      .alc .ph {
+        aspect-ratio: 3/4;
+        margin-bottom: 16px;
+      }
+      .alc h3 {
+        font-size: 22px;
+      }
+      .alc small {
+        color: #b9c7ff;
+        display: block;
+      }
+      .alc .nw {
+        color: var(--yel);
+        font-size: 13px;
+        font-weight: 600;
+        margin-top: 6px;
+      }
+      h1,
+      h2,
+      h3 {
+        font-weight: 600;
+        line-height: 1.12;
+        letter-spacing: -0.025em;
+      }
+      h2 {
+        font-size: clamp(28px, 4vw, 48px);
+      }
+      .hero h1 {
+        font-size: clamp(32px, 4vw, 54px);
+        max-width: 15ch;
+      }
+      .hero-copy {
+        width: 100%;
+      }
+      .hero-copy > div {
+        max-width: 440px;
+      }
+      .hero p {
+        max-width: 360px;
+        font-size: 15px;
+        margin: 14px 0 20px;
+      }
+      .hero-copy .btn {
+        min-height: 40px;
+        padding: 9px 16px;
+        font-size: 13px;
+      }
+      .hero-scroll {
+        position: absolute;
+        right: max(24px, calc((100vw - 1200px) / 2 + 24px));
+        bottom: 34px;
+        z-index: 2;
+        display: inline-flex;
+        align-items: center;
+        gap: 10px;
+        color: #fff;
+        font-size: 12px;
+        font-weight: 500;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+      }
+      .hero-scroll svg {
+        width: 18px;
+        height: 18px;
+        color: var(--yel);
+        animation: hero-scroll-bob 1.6s ease-in-out infinite;
+      }
+      @keyframes hero-scroll-bob {
+        50% {
+          transform: translateY(5px);
+        }
+      }
+      .card h3 {
+        font-size: clamp(30px, 3.4vw, 42px);
+      }
+      .quote {
+        font-size: clamp(20px, 2.6vw, 32px);
+        font-weight: 500;
+        line-height: 1.4;
+      }
+      .logo {
+        font-weight: 600;
+      }
+      @media (hover: hover) and (min-width: 801px) {
+        .lp:hover {
+          flex: 2.4;
+        }
+        .lp:hover .im {
+          clip-path: inset(0);
+        }
+      }
+      @media (hover: none), (max-width: 800px) {
+        .lf {
+          flex-direction: column;
+          height: auto;
+          gap: 10px;
+        }
+        .lp {
+          flex: none;
+          height: 120px;
+          cursor: pointer;
+          transition: height 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+          touch-action: manipulation;
+        }
+        .lp.on {
+          height: 300px;
+        }
+        .lp .im {
+          clip-path: inset(100% 0 0 0);
+        }
+        .lp.on .im {
+          clip-path: inset(0);
+        }
+        .lp .im {
+          transition: clip-path 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+        .ln {
+          left: 20px;
+          right: 20px;
+          bottom: 20px;
+        }
+        .ln svg {
+          width: 26px;
+          height: 26px;
+          margin-bottom: 8px;
+        }
+        .ln h3 {
+          font-size: 24px;
+        }
+        .ln p {
+          display: none;
+        }
+        .lp:hover {
+          flex: none;
+        }
+      }
+
+      .lp {
+        -webkit-tap-highlight-color: transparent;
+      }
+      .voices {
+        grid-template-columns: repeat(3, 1fr);
+        gap: 22px;
+        margin-top: 44px;
+      }
+      .vc {
+        background: #fff;
+        border: 1px solid var(--line);
+        display: flex;
+        flex-direction: column;
+        transition:
+          transform 0.4s,
+          box-shadow 0.4s;
+      }
+      .vc:hover {
+        transform: translateY(-8px);
+        box-shadow: 0 22px 44px rgba(23, 64, 201, 0.16);
+      }
+      .vm {
+        aspect-ratio: 4/5;
+      }
+      .pl {
+        position: absolute;
+        inset: 0;
+        display: grid;
+        place-items: center;
+        z-index: 2;
+      }
+      .pl b {
+        width: 64px;
+        height: 64px;
+        background: var(--yel);
+        color: var(--navy);
+        display: grid;
+        place-items: center;
+        transition: transform 0.3s;
+      }
+      .pl svg {
+        width: 24px;
+        height: 24px;
+        fill: currentColor;
+      }
+      .vc:hover .pl b {
+        transform: scale(1.14);
+      }
+      .vb {
+        padding: 26px 26px 30px;
+        display: flex;
+        flex-direction: column;
+        flex: 1;
+      }
+      .vq {
+        position: relative;
+        padding-top: 30px;
+        font-size: 15px;
+        line-height: 1.7;
+        color: var(--mute);
+        margin-bottom: 20px;
+        flex: 1;
+      }
+      .vq::before {
+        content: "\201C";
+        position: absolute;
+        top: -8px;
+        left: 0;
+        font:
+          700 64px/1 Poppins,
+          sans-serif;
+        color: var(--yel);
+      }
+      .vb h3 {
+        font-size: 20px;
+      }
+      .vb small {
+        color: var(--blue);
+        font-weight: 600;
+      }
+      @media (max-width: 900px) {
+        .voices {
+          display: flex;
+          overflow-x: auto;
+          scroll-snap-type: x mandatory;
+          gap: 16px;
+          margin-right: -24px;
+          padding: 0 24px 12px 0;
+          -webkit-overflow-scrolling: touch;
+        }
+        .vc {
+          flex: 0 0 80%;
+          scroll-snap-align: start;
+        }
+        .vc:hover {
+          transform: none;
+        }
+      }
+
+      .pr {
+        background: var(--soft);
+      }
+      .pr .sp {
+        max-width: 380px;
+      }
+      .pr h3 {
+        font-size: 22px;
+        margin-top: 22px;
+      }
+      .pr small {
+        color: var(--blue);
+        font-weight: 600;
+      }
+      .pq {
+        font-size: clamp(18px, 2vw, 24px);
+        font-weight: 500;
+        line-height: 1.55;
+        margin: 18px 0 6px;
+      }
+      .ns {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+        border: 1px solid var(--line);
+        margin-top: 0;
+      }
+      .ns div {
+        padding: 34px 26px;
+        border-right: 1px solid var(--line);
+        background: #fff;
+      }
+      .ns div:last-child {
+        border: 0;
+      }
+      .ns b {
+        font:
+          600 clamp(36px, 4.5vw, 54px) Poppins,
+          sans-serif;
+        color: var(--blue);
+        display: block;
+        line-height: 1.1;
+      }
+      .ns span {
+        font-size: 13px;
+        color: var(--mute);
+      }
+      .ap {
+        background: var(--blue);
+        color: #fff;
+      }
+      .ap .eyebrow {
+        color: var(--yel);
+      }
+      .ap .lead {
+        color: #cdd8ff;
+      }
+      .fm {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 16px;
+        margin-top: 36px;
+      }
+      .fm .f {
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+      }
+      .fm .f.full {
+        grid-column: 1/-1;
+      }
+      .fm label {
+        font-size: 12px;
+        letter-spacing: 0.12em;
+        text-transform: uppercase;
+        color: #cdd8ff;
+      }
+      .fm input,
+      .fm select,
+      .fm textarea {
+        font:
+          400 15px Poppins,
+          sans-serif;
+        padding: 14px 16px;
+        border: 1px solid rgba(255, 255, 255, 0.3);
+        background: rgba(255, 255, 255, 0.08);
+        color: #fff;
+        outline: 0;
+      }
+      .fm select option {
+        color: #111;
+      }
+      .fm input:focus,
+      .fm select:focus,
+      .fm textarea:focus {
+        border-color: var(--yel);
+      }
+      .fm .er {
+        border-color: #ff8a8a;
+      }
+      .fm .btn {
+        justify-self: start;
+      }
+      .ok {
+        display: none;
+        margin-top: 36px;
+        padding: 28px;
+        border: 1px solid var(--yel);
+        color: #fff;
+      }
+      .ok b {
+        color: var(--yel);
+      }
+      @media (max-width: 700px) {
+        .fm {
+          grid-template-columns: 1fr;
+        }
+        .ns div {
+          border-right: 0;
+          border-bottom: 1px solid var(--line);
+        }
+      }
+      .pb {
+        background: var(--navy);
+        color: #fff;
+        padding: 150px 0 70px;
+      }
+      .pb small {
+        color: var(--yel);
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        font-size: 12px;
+      }
+      .pb small a:hover {
+        text-decoration: underline;
+      }
+      .pb h1 {
+        font-size: clamp(34px, 6vw, 64px);
+        margin: 14px 0 10px;
+      }
+      .pb p {
+        color: #cdd8ff;
+        max-width: 560px;
+      }
+      .pgs {
+        padding: 70px 0;
+      }
+      .pgs h2 {
+        margin-bottom: 28px;
+      }
+      .pp {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+        gap: 22px;
+      }
+      .pp .ph {
+        aspect-ratio: 3/4;
+        margin-bottom: 14px;
+      }
+      .pp h3 {
+        font-size: 19px;
+      }
+      .pp small {
+        color: var(--blue);
+        font-weight: 600;
+      }
+      .dl {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 16px;
+        padding: 20px 24px;
+        background: #fff;
+        border: 1px solid var(--line);
+        margin-bottom: 12px;
+        transition: 0.25s;
+      }
+      .dl:hover {
+        border-color: var(--blue);
+        transform: translateX(6px);
+      }
+      .dl small {
+        color: var(--mute);
+      }
+      .dl h3 {
+        font-size: 17px;
+      }
+      .tb {
+        overflow-x: auto;
+        border: 1px solid var(--line);
+        background: #fff;
+      }
+      .tb table {
+        width: 100%;
+        border-collapse: collapse;
+        min-width: 560px;
+      }
+      .tb th {
+        text-align: left;
+        font-size: 12px;
+        letter-spacing: 0.12em;
+        text-transform: uppercase;
+        color: var(--mute);
+        padding: 14px 18px;
+        border-bottom: 2px solid var(--ink);
+      }
+      .tb td {
+        padding: 16px 18px;
+        border-bottom: 1px solid var(--line);
+      }
+      .tb tr:last-child td {
+        border: 0;
+      }
+      .tb .c {
+        color: var(--blue);
+        font-weight: 600;
+      }
+      .tb .o {
+        background: var(--yel);
+        color: var(--navy);
+        padding: 2px 10px;
+        font-size: 11px;
+        font-weight: 600;
+      }
+      .tb .k {
+        background: var(--soft);
+        color: var(--blue);
+        padding: 2px 10px;
+        font-size: 11px;
+        font-weight: 600;
+      }
+      .tn {
+        font-size: 13px;
+        color: var(--mute);
+        margin-top: 12px;
+      }
+      .pi {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+        gap: 18px;
+      }
+      .pi .ph {
+        aspect-ratio: 4/3;
+      }
+      .ov {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+        gap: 20px;
+      }
+      .oc {
+        position: relative;
+        aspect-ratio: 3/4;
+        overflow: hidden;
+        background: var(--navy);
+        color: #fff;
+      }
+      .oc .ph {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        aspect-ratio: auto;
+        transition: transform 0.6s;
+      }
+      .oc:hover .ph {
+        transform: scale(1.05);
+      }
+      .oc::after {
+        content: "";
+        position: absolute;
+        inset: 0;
+        background: linear-gradient(
+          to top,
+          rgba(0, 0, 0, 0.88) 0%,
+          rgba(0, 0, 0, 0.55) 38%,
+          rgba(0, 0, 0, 0) 70%
+        );
+        pointer-events: none;
+      }
+      .oc div.t {
+        position: absolute;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        padding: 24px;
+        z-index: 2;
+      }
+      .oc h3 {
+        font-size: 22px;
+        margin-bottom: 8px;
+      }
+      .oc p {
+        font-size: 14px;
+        color: #e4e9ff;
+        line-height: 1.5;
+      }
+
+      /* ===== HUMAN TOUCH: warmer, less templated ===== */
+      :root {
+        --bg: #fffbf3;
+        --soft: #f7f1e4;
+        --ink: #1a2147;
+        --mute: #5f6580;
+        --line: rgba(26, 33, 71, 0.14);
+      }
+      h1,
+      h2,
+      h3 {
+        font-family: Fraunces, Georgia, serif;
+        font-weight: 600;
+        letter-spacing: -0.01em;
+        line-height: 1.12;
+      }
+      h2 {
+        font-size: clamp(32px, 4.4vw, 52px);
+        margin-bottom: 18px;
+      }
+      .tile h3,
+      .pp h3,
+      .oc h3,
+      .ev h3,
+      .dl h3 {
+        font-weight: 600;
+      }
+      .eyebrow {
+        text-transform: none;
+        letter-spacing: 0.01em;
+        font-size: 15px;
+        font-weight: 600;
+        display: block;
+      }
+      .pb small {
+        text-transform: none;
+        letter-spacing: 0.02em;
+        font-size: 14px;
+      }
+      .ph::after {
+        text-transform: none;
+        letter-spacing: 0.02em;
+        font-size: 12px;
+        font-weight: 500;
+      }
+      .crn::before,
+      .visual::before {
+        display: none;
+      }
+      .ph {
+        background: linear-gradient(135deg, #2c4fc4, #122068);
+      }
+      .ph.y {
+        background: linear-gradient(135deg, #ffd45c, #e9a40c);
+      }
+      .tile,
+      .tb,
+      .ns,
+      .nt {
+        box-shadow: 0 1px 2px rgba(26, 33, 71, 0.06);
+      }
+      .tile:hover {
+        transform: translateY(-3px);
+        box-shadow: 0 10px 24px rgba(26, 33, 71, 0.1);
+      }
+      .btn {
+        font-weight: 600;
+        box-shadow: 0 2px 0 rgba(0, 0, 0, 0.18);
+      }
+      .btn:hover {
+        transform: translateY(-1px);
+      }
+      .tb th {
+        text-transform: none;
+        letter-spacing: 0;
+        font-size: 13px;
+      }
+      .ns b {
+        font-family: Fraunces, Georgia, serif;
+        font-weight: 600;
+      }
+      .lead {
+        font-size: 17px;
+        line-height: 1.75;
+      }
+      section {
+        padding: 90px 0;
+      }
+      .pgs.soft {
+        background: var(--soft);
+      }
+
+      /* ===== BUTTONS: yellow fill rises from the bottom, 3D press on click ===== */
+      .btn {
+        --fill: var(--yel);
+        position: relative;
+        isolation: isolate;
+        overflow: hidden;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 10px;
+        min-height: 48px;
+        padding: 12px 28px;
+        background: var(--blue);
+        color: #fff;
+        border: 2px solid var(--blue);
+        font:
+          600 15px/1.2 Poppins,
+          sans-serif;
+        cursor: pointer;
+        box-shadow: 0 4px 0 var(--navy);
+        transition:
+          color 0.35s ease,
+          border-color 0.35s ease,
+          transform 0.12s ease,
+          box-shadow 0.12s ease;
+      }
+      .btn::before {
+        content: "";
+        position: absolute;
+        inset: 0;
+        z-index: -1;
+        background: var(--fill);
+        transform: translateY(101%);
+        transition: transform 0.45s cubic-bezier(0.2, 0.75, 0.25, 1);
+      }
+      .btn:active {
+        transform: translateY(4px);
+        box-shadow: 0 0 0 var(--navy);
+      }
+      .btn:active::before {
+        transform: translateY(0);
+      }
+      @media (hover: hover) {
+        .btn:hover {
+          color: var(--navy);
+          border-color: var(--yel);
+          transform: none;
+        }
+        .btn:hover::before {
+          transform: translateY(0);
+        }
+        .btn:active {
+          transform: translateY(4px);
+        }
+      }
+      .btn svg,
+      .btn i {
+        transition: transform 0.3s;
+      }
+      .btn:hover svg,
+      .btn:hover i {
+        transform: translateX(4px);
+      }
+      .dk .btn,
+      .ap .btn,
+      .hero .btn,
+      .al .btn,
+      .pin:not(.lt) .btn,
+      .pb .btn,
+      .mm .btn,
+      .card .btn,
+      footer .btn,
+      nav .btn {
+        background: #fff;
+        color: var(--navy);
+        border-color: #fff;
+        box-shadow: 0 4px 0 rgba(0, 0, 0, 0.35);
+      }
+      nav .btn {
+        min-height: 42px;
+        padding: 8px 20px;
+        background: transparent;
+        color: #fff;
+        border-color: var(--yel);
+        box-shadow: none;
+      }
+      nav .btn:active {
+        transform: translateY(2px);
+      }
+      .btn.ghost,
+      .hero .btn.ghost {
+        background: transparent;
+        color: #fff;
+        border-color: rgba(255, 255, 255, 0.7);
+        box-shadow: none;
+      }
+      .card.join .btn {
+        --fill: #fff;
+        background: var(--navy);
+        color: #fff;
+        border-color: var(--navy);
+        box-shadow: 0 4px 0 rgba(0, 0, 0, 0.3);
+      }
+      .card.join .btn:hover {
+        color: var(--navy);
+        border-color: var(--navy);
+      }
+      .nt .tag {
+        background: var(--yel);
+      }
+
+      /* ===== REFINEMENT: rhythm, hierarchy, contrast, accessibility ===== */
+      :root {
+        --mute: #4a5170;
+      }
+      html {
+        scroll-behavior: auto;
+      }
+      section {
+        scroll-margin-top: 76px;
+        padding: 96px 0;
+      }
+      body {
+        font-size: 16px;
+        line-height: 1.7;
+      }
+      h1,
+      h2,
+      h3 {
+        text-wrap: balance;
+      }
+      p,
+      .lead {
+        text-wrap: pretty;
+      }
+      .lead {
+        max-width: 60ch;
+        margin-top: 6px;
+      }
+      h2 {
+        margin-bottom: 16px;
+      }
+      .rv {
+        margin-bottom: 8px;
+      }
+      .wrap {
+        padding: 0 28px;
+      }
+      .grid,
+      .pp,
+      .pi,
+      .ov {
+        gap: 24px;
+      }
+      .tile {
+        padding: 28px;
+        min-height: 190px;
+      }
+      .tile h3 {
+        font-size: 22px;
+        margin-bottom: 10px;
+      }
+      .tile p {
+        font-size: 15px;
+        line-height: 1.65;
+      }
+      .pgs {
+        padding: 72px 0;
+      }
+      .pgs h2 {
+        margin-bottom: 32px;
+      }
+      .pgs .st h2 {
+        margin-bottom: 16px;
+      }
+      .pb {
+        padding: 140px 0 64px;
+      }
+      .pb h1 {
+        margin: 12px 0 14px;
+      }
+      .pb p {
+        font-size: 18px;
+        line-height: 1.6;
+      }
+      .nt,
+      .ev,
+      .dl {
+        padding-top: 22px;
+        padding-bottom: 22px;
+        transition: background 0.25s;
+      }
+      .nt:hover,
+      .ev:hover,
+      .dl:hover {
+        background: rgba(23, 64, 201, 0.05);
+      }
+      .tb td,
+      .tb th {
+        padding: 16px 20px;
+      }
+      .tb tr:hover td {
+        background: rgba(23, 64, 201, 0.04);
+      }
+      .ns div {
+        padding: 32px 24px;
+      }
+      .ns span {
+        font-size: 14px;
+        display: block;
+        margin-top: 6px;
+      }
+      .oc div.t {
+        padding: 28px;
+      }
+      .oc h3 {
+        font-size: 22px;
+        margin-bottom: 8px;
+      }
+      .oc p {
+        font-size: 14.5px;
+      }
+      footer a {
+        transition: color 0.2s;
+      }
+      footer a:hover {
+        color: var(--yel);
+        text-decoration: underline;
+        text-underline-offset: 4px;
+      }
+      input,
+      select,
+      textarea {
+        font: inherit;
+        font-size: 16px;
+        min-height: 48px;
+      }
+      input:focus,
+      select:focus,
+      textarea:focus {
+        outline: 3px solid var(--yel);
+        outline-offset: 0;
+        border-color: var(--blue);
+      }
+      :focus-visible {
+        outline: 3px solid var(--blue);
+        outline-offset: 3px;
+      }
+      .dk :focus-visible,
+      .ap :focus-visible,
+      .hero :focus-visible,
+      .al :focus-visible,
+      .pin :focus-visible,
+      nav :focus-visible,
+      .mm :focus-visible,
+      .pb :focus-visible,
+      footer :focus-visible {
+        outline-color: var(--yel);
+      }
+      ::selection {
+        background: var(--yel);
+        color: var(--navy);
+      }
+      @media (max-width: 700px) {
+        section {
+          padding: 64px 0;
+        }
+        .pgs {
+          padding: 48px 0;
+        }
+        .wrap {
+          padding: 0 20px;
+        }
+        .pb {
+          padding: 112px 0 44px;
+        }
+        .pb p {
+          font-size: 16px;
+        }
+        .lead {
+          font-size: 16px;
+        }
+        .btn {
+          width: 100%;
+          max-width: 340px;
+        }
+        nav .btn {
+          width: auto;
+        }
+        .row .btn {
+          width: auto;
+        }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        *,
+        *::before,
+        *::after {
+          animation-duration: 0.01ms !important;
+          transition-duration: 0.01ms !important;
+        }
+      }
+
+      /* ===== SOFT SHAPES ===== */
+      :root {
+        --r: 18px;
+        --rs: 12px;
+      }
+      .ph,
+      .visual,
+      .sp,
+      .av,
+      .tile,
+      .vc,
+      .nt,
+      .dl,
+      .card,
+      .oc,
+      .lp,
+      .ns,
+      .tb,
+      .ok,
+      .dd ul,
+      .gi,
+      .ast,
+      .pm,
+      .gt,
+      .stp li,
+      .pc {
+        border-radius: var(--r);
+      }
+      .btn,
+      .chips button,
+      .nt .tag,
+      .tb .o,
+      .tb .k,
+      .tags span {
+        border-radius: 999px;
+      }
+      .burger,
+      .fm input,
+      .fm select,
+      .fm textarea {
+        border-radius: var(--rs);
+      }
+      .dd li a {
+        border-radius: 10px;
+      }
+      .pl b {
+        border-radius: 50%;
+      }
+      .dots button {
+        border-radius: 4px;
+      }
+      .ns,
+      .tb,
+      .ast,
+      .vc {
+        overflow: hidden;
+      }
+      .vm {
+        border-radius: 0;
+      }
+      .hero > .ph {
+        border-radius: 0;
+      }
+      /* ===== LAZY IMAGES ===== */
+      .ph img[data-lz] {
+        opacity: 0;
+        transition: opacity 0.7s;
+      }
+      .ph.ld img[data-lz] {
+        opacity: 1;
+      }
+      /* ===== PEOPLE CARDS: photo starts zoomed in, zooms out on hover ===== */
+      .pc {
+        background: #fff;
+        border: 1px solid var(--line);
+        padding: 10px 10px 20px;
+        transition:
+          transform 0.5s cubic-bezier(0.2, 0.7, 0.2, 1),
+          box-shadow 0.5s,
+          border-color 0.5s;
+        outline-offset: 4px;
+      }
+      .pc h3,
+      .pc small {
+        display: block;
+        padding: 0 8px;
+      }
+      .pc h3 {
+        transition: color 0.4s;
+      }
+      .pm {
+        overflow: hidden;
+        aspect-ratio: 3/4;
+        margin-bottom: 16px;
+        border-radius: calc(var(--r) - 6px);
+      }
+      .pm .ph {
+        width: 100%;
+        height: 100%;
+        aspect-ratio: auto;
+        margin: 0;
+        border-radius: 0;
+        transform: scale(1.22);
+        transition: transform 1.1s cubic-bezier(0.2, 0.7, 0.2, 1);
+      }
+      .pc:hover,
+      .pc:focus-visible {
+        transform: translateY(-6px);
+        box-shadow: 0 18px 36px rgba(26, 33, 71, 0.14);
+        border-color: var(--blue);
+      }
+      .pc:hover h3,
+      .pc:focus-visible h3 {
+        color: var(--blue);
+      }
+      .pc:hover .pm .ph,
+      .pc:focus-visible .pm .ph,
+      .pc:active .pm .ph {
+        transform: scale(1);
+      }
+      /* ===== STUDENT LIFE PHOTO PAGES ===== */
+      .lp {
+        display: block;
+        cursor: pointer;
+      }
+      .ln p::after {
+        content: " \2192";
+      }
+      @media (hover: none), (max-width: 800px) {
+        .lp.on .ln p {
+          display: block;
+        }
+      }
+      .lk {
+        display: block;
+        cursor: pointer;
+        transition:
+          transform 0.4s,
+          box-shadow 0.4s;
+      }
+      .lk:hover {
+        transform: translateY(-4px);
+        box-shadow: 0 16px 32px rgba(26, 33, 71, 0.18);
+      }
+      .lk::before {
+        content: "View photos \2192";
+        display: block;
+        position: absolute;
+        right: 14px;
+        top: 14px;
+        z-index: 3;
+        background: var(--yel);
+        color: var(--navy);
+        font:
+          600 12px Poppins,
+          sans-serif;
+        padding: 6px 14px;
+        border-radius: 999px;
+      }
+      .mas {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        grid-auto-rows: 210px;
+        grid-auto-flow: dense;
+        gap: 16px;
+      }
+      .gt {
+        position: relative;
+        overflow: hidden;
+      }
+      .gt .ph {
+        position: absolute;
+        inset: 0;
+        border-radius: 0;
+        transition: transform 0.8s cubic-bezier(0.2, 0.7, 0.2, 1);
+      }
+      .gt:hover .ph {
+        transform: scale(1.06);
+      }
+      .gt:nth-child(5n + 1) {
+        grid-column: span 2;
+        grid-row: span 2;
+      }
+      .gt:nth-child(5n + 3) {
+        grid-row: span 2;
+      }
+      @media (max-width: 900px) {
+        .mas {
+          grid-template-columns: repeat(2, 1fr);
+          grid-auto-rows: 170px;
+        }
+      }
+      /* ===== ADMISSION STEPS ===== */
+      .stp {
+        list-style: none;
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+        gap: 20px;
+      }
+      .stp li {
+        background: #fff;
+        border: 1px solid var(--line);
+        padding: 26px;
+      }
+      .stp b {
+        display: grid;
+        place-items: center;
+        width: 44px;
+        height: 44px;
+        border-radius: 50%;
+        background: var(--yel);
+        color: var(--navy);
+        font:
+          600 18px Fraunces,
+          Georgia,
+          serif;
+        margin-bottom: 14px;
+      }
+      .stp h3 {
+        font-size: 20px;
+        margin-bottom: 6px;
+      }
+      .stp p {
+        color: var(--mute);
+        font-size: 15px;
+      }
+      .pgs.dk .lead {
+        color: #dbe3ff;
+      }
+
+      /* ===== ROUND 3 ===== */
+      [hidden] {
+        display: none !important;
+      }
+      .nt {
+        transition:
+          background 0.25s,
+          border-color 0.25s,
+          transform 0.3s,
+          box-shadow 0.3s;
+      }
+      .ev {
+        transition:
+          background 0.25s,
+          transform 0.3s;
+      }
+      .nt svg {
+        transition: transform 0.3s;
+      }
+      .btn.sm {
+        min-height: 40px;
+        padding: 8px 20px;
+        font-size: 14px;
+      }
+      .emp {
+        text-align: center;
+        color: var(--mute);
+        padding: 40px 0;
+      }
+      #toast {
+        position: fixed;
+        left: 50%;
+        bottom: 28px;
+        background: var(--navy);
+        color: #fff;
+        padding: 12px 22px;
+        border-radius: 999px;
+        font-size: 14px;
+        z-index: 70;
+        visibility: hidden;
+        opacity: 0;
+        max-width: 90vw;
+        text-align: center;
+      }
+      .ctab {
+        padding: 56px 0;
+        background: var(--navy);
+        color: #fff;
+      }
+      .ctab .wrap {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 24px;
+        flex-wrap: wrap;
+      }
+      .ctab h2 {
+        font-size: clamp(24px, 3vw, 34px);
+        margin-bottom: 6px;
+      }
+      .ctab p {
+        color: #cdd8ff;
+      }
+      .ctab .btn {
+        background: #fff;
+        color: var(--navy);
+        border-color: #fff;
+        box-shadow: 0 4px 0 rgba(0, 0, 0, 0.35);
+      }
+      /* action cards open photo pages */
+      .oc[href] {
+        display: block;
+      }
+      .oc[href]::before {
+        content: "View photos \2192";
+        position: absolute;
+        right: 14px;
+        top: 14px;
+        z-index: 3;
+        background: var(--yel);
+        color: var(--navy);
+        font:
+          600 12px Poppins,
+          sans-serif;
+        padding: 6px 14px;
+        border-radius: 999px;
+        opacity: 0;
+        transform: translateY(-6px);
+        transition: 0.3s;
+      }
+      .oc[href]:hover::before,
+      .oc[href]:focus-visible::before {
+        opacity: 1;
+        transform: none;
+      }
+      @media (hover: none) {
+        .oc[href]::before {
+          opacity: 1;
+          transform: none;
+        }
+      }
+      /* timeline */
+      .tlv {
+        list-style: none;
+        position: relative;
+        margin-top: 8px;
+      }
+      .tlv::before {
+        content: "";
+        position: absolute;
+        left: 129px;
+        top: 8px;
+        bottom: 8px;
+        width: 2px;
+        background: var(--line);
+      }
+      .tlv li {
+        display: grid;
+        grid-template-columns: 110px 1fr;
+        gap: 38px;
+        position: relative;
+        padding-bottom: 26px;
+        opacity: 0;
+        transform: translateY(18px);
+        transition:
+          opacity 0.6s,
+          transform 0.6s;
+      }
+      .tlv li.in {
+        opacity: 1;
+        transform: none;
+      }
+      .tlv li::before {
+        content: "";
+        position: absolute;
+        left: 120px;
+        top: 10px;
+        width: 20px;
+        height: 20px;
+        border-radius: 50%;
+        background: var(--bg);
+        border: 3px solid var(--blue);
+        transition: background 0.4s;
+      }
+      .tlv li.in::before {
+        background: var(--yel);
+      }
+      .tbd {
+        justify-self: end;
+        text-align: right;
+        font:
+          600 20px Fraunces,
+          Georgia,
+          serif;
+        color: var(--blue);
+        padding-top: 4px;
+      }
+      .tc {
+        background: #fff;
+        border: 1px solid var(--line);
+        border-radius: var(--r);
+        padding: 20px 24px;
+        transition:
+          transform 0.3s,
+          box-shadow 0.3s,
+          border-color 0.3s;
+      }
+      .tc:hover {
+        transform: translateY(-3px);
+        box-shadow: 0 12px 26px rgba(26, 33, 71, 0.1);
+        border-color: var(--blue);
+      }
+      .tc h3 {
+        font-size: 21px;
+        margin-bottom: 4px;
+      }
+      .tc p {
+        color: var(--mute);
+        font-size: 15px;
+      }
+      @media (max-width: 640px) {
+        .tlv::before {
+          left: 9px;
+        }
+        .tlv li {
+          grid-template-columns: 1fr;
+          gap: 8px;
+          padding-left: 38px;
+        }
+        .tlv li::before {
+          left: 0;
+        }
+        .tbd {
+          justify-self: start;
+          text-align: left;
+          padding-top: 0;
+        }
+      }
+      /* yearly calendar */
+      .lg {
+        display: flex;
+        gap: 22px;
+        flex-wrap: wrap;
+        margin: 0 0 22px;
+        font-size: 14px;
+        color: var(--mute);
+      }
+      .lg span,
+      .cm li {
+        display: flex;
+        align-items: center;
+      }
+      .dt {
+        display: inline-block;
+        width: 10px;
+        height: 10px;
+        border-radius: 50%;
+        margin-right: 8px;
+        flex: none;
+      }
+      .dt.e {
+        background: var(--blue);
+      }
+      .dt.x {
+        background: var(--navy);
+      }
+      .dt.b {
+        background: var(--yel);
+      }
+      .cal {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+        gap: 16px;
+      }
+      .cm {
+        background: #fff;
+        border: 1px solid var(--line);
+        border-radius: var(--r);
+        padding: 20px 22px;
+        min-height: 150px;
+        opacity: 0;
+        transform: translateY(14px);
+        transition:
+          opacity 0.5s,
+          transform 0.5s,
+          box-shadow 0.3s,
+          border-color 0.3s;
+      }
+      .cm.in {
+        opacity: 1;
+        transform: none;
+      }
+      .cm h3 {
+        font-size: 19px;
+        margin-bottom: 12px;
+        color: var(--mute);
+      }
+      .cm.has h3 {
+        color: var(--blue);
+      }
+      .cm.has {
+        border-color: rgba(23, 64, 201, 0.3);
+      }
+      .cm.has.in:hover {
+        transform: translateY(-4px);
+        box-shadow: 0 14px 28px rgba(26, 33, 71, 0.12);
+      }
+      .cm.none {
+        background: transparent;
+        border-style: dashed;
+      }
+      .cm.none p {
+        font-size: 14px;
+        color: var(--mute);
+      }
+      .cm ul {
+        list-style: none;
+        display: grid;
+        gap: 8px;
+      }
+      .cm li {
+        font-size: 15px;
+        font-weight: 500;
+      }
+      /* downloads and faq tools */
+      .dtool {
+        display: flex;
+        gap: 16px;
+        align-items: center;
+        justify-content: space-between;
+        flex-wrap: wrap;
+        margin-bottom: 20px;
+      }
+      .dtool .chips {
+        margin: 0;
+      }
+      .dtool input {
+        flex: 1 1 240px;
+        max-width: 340px;
+        padding: 12px 20px;
+        border: 1px solid var(--line);
+        border-radius: 999px;
+        background: #fff;
+        font:
+          400 16px Poppins,
+          sans-serif;
+        color: var(--ink);
+      }
+      .dr {
+        display: grid;
+        grid-template-columns: 60px 1fr auto auto;
+        gap: 20px;
+        align-items: center;
+        padding: 18px 22px;
+        background: #fff;
+        border: 1px solid var(--line);
+        border-radius: var(--r);
+        margin-bottom: 12px;
+        transition:
+          border-color 0.25s,
+          box-shadow 0.25s,
+          transform 0.3s;
+      }
+      .dr:hover {
+        border-color: var(--blue);
+        box-shadow: 0 10px 24px rgba(26, 33, 71, 0.09);
+        transform: translateY(-2px);
+      }
+      .fx {
+        width: 56px;
+        height: 64px;
+        border-radius: 12px;
+        background: var(--soft);
+        display: grid;
+        place-content: center;
+        text-align: center;
+        line-height: 1.2;
+      }
+      .fx b {
+        font:
+          700 13px Poppins,
+          sans-serif;
+        color: var(--blue);
+      }
+      .fx span {
+        font-size: 10px;
+        color: var(--mute);
+      }
+      .dm h3 {
+        font-size: 18px;
+      }
+      .dm p {
+        font-size: 14px;
+        color: var(--mute);
+      }
+      .dc {
+        font-size: 12px;
+        font-weight: 600;
+        background: var(--soft);
+        color: var(--blue);
+        padding: 4px 12px;
+        border-radius: 999px;
+      }
+      @media (max-width: 640px) {
+        .dr {
+          grid-template-columns: 56px 1fr;
+        }
+        .dc {
+          display: none;
+        }
+        .dr .btn {
+          grid-column: 1/-1;
+          width: 100%;
+        }
+      }
+      .faq.open button i,
+      .faq.open button svg {
+        transform: rotate(45deg);
+      }
+      .faq button svg {
+        transition: transform 0.3s;
+        flex: none;
+      }
+      .sc {
+        margin-top: 40px;
+        padding: 32px;
+        background: var(--soft);
+        border-radius: var(--r);
+        text-align: center;
+      }
+      .sc p {
+        color: var(--mute);
+      }
+      .sc .btn {
+        margin-top: 16px;
+      }
+      /* events */
+      .fe {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        border-radius: var(--r);
+        overflow: hidden;
+        background: var(--blue);
+        color: #fff;
+        margin-bottom: 40px;
+      }
+      .fe .ph {
+        min-height: 300px;
+        border-radius: 0;
+        height: 100%;
+      }
+      .ft {
+        padding: 40px;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        gap: 12px;
+      }
+      .ft h2 {
+        font-size: clamp(26px, 3vw, 38px);
+        margin: 0;
+      }
+      .ft p {
+        color: #dbe3ff;
+      }
+      .lb {
+        font-size: 14px;
+        font-weight: 600;
+        color: var(--yel);
+      }
+      .emeta {
+        list-style: none;
+        display: grid;
+        gap: 6px;
+        font-size: 14px;
+      }
+      .emeta li {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+      }
+      .ft .btn {
+        align-self: flex-start;
+        margin-top: 8px;
+      }
+      @media (max-width: 800px) {
+        .fe {
+          grid-template-columns: 1fr;
+        }
+        .fe .ph {
+          min-height: 220px;
+        }
+        .ft {
+          padding: 28px;
+        }
+      }
+      .eg {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
+        gap: 24px;
+      }
+      .ec {
+        background: #fff;
+        border: 1px solid var(--line);
+        border-radius: var(--r);
+        overflow: hidden;
+        display: flex;
+        flex-direction: column;
+        transition:
+          transform 0.4s,
+          box-shadow 0.4s,
+          border-color 0.4s;
+      }
+      .ec:hover {
+        transform: translateY(-5px);
+        box-shadow: 0 16px 32px rgba(26, 33, 71, 0.12);
+        border-color: var(--blue);
+      }
+      .em {
+        position: relative;
+        overflow: hidden;
+      }
+      .em .ph {
+        aspect-ratio: 16/10;
+        border-radius: 0;
+        transition: transform 0.8s cubic-bezier(0.2, 0.7, 0.2, 1);
+      }
+      .ec:hover .em .ph {
+        transform: scale(1.05);
+      }
+      .ec.past .em .ph {
+        filter: grayscale(0.6);
+      }
+      .ed {
+        position: absolute;
+        left: 14px;
+        top: 14px;
+        z-index: 3;
+        background: #fff;
+        color: var(--navy);
+        border-radius: 12px;
+        padding: 6px 14px;
+        text-align: center;
+        line-height: 1.1;
+      }
+      .ed b {
+        display: block;
+        font:
+          600 24px Fraunces,
+          Georgia,
+          serif;
+        color: var(--blue);
+      }
+      .ed span {
+        font-size: 12px;
+        font-weight: 600;
+        text-transform: uppercase;
+      }
+      .eb {
+        padding: 22px;
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+        flex: 1;
+      }
+      .eb h3 {
+        font-size: 22px;
+      }
+      .eb p {
+        color: var(--mute);
+        font-size: 15px;
+        flex: 1;
+      }
+      .et {
+        display: flex;
+        gap: 8px;
+        align-items: center;
+      }
+      .ec .tag {
+        background: var(--yel);
+        color: var(--navy);
+        font:
+          600 11px Poppins,
+          sans-serif;
+        padding: 3px 12px;
+        border-radius: 999px;
+      }
+      .st {
+        font-size: 12px;
+        color: var(--mute);
+        font-weight: 600;
+      }
+      .st.up {
+        color: var(--blue);
+      }
+      .eb .btn {
+        align-self: flex-start;
+        margin-top: 6px;
+      }
+      /* notices accordion */
+      .nw {
+        background: #fff;
+        border: 1px solid var(--line);
+        border-radius: var(--r);
+        margin-bottom: 12px;
+        overflow: hidden;
+        transition:
+          border-color 0.25s,
+          box-shadow 0.3s;
+      }
+      .nw:hover,
+      .nw.open {
+        border-color: var(--blue);
+      }
+      .nw.open {
+        box-shadow: 0 10px 24px rgba(26, 33, 71, 0.08);
+      }
+      .nw .nt {
+        border: 0;
+        border-radius: 0;
+        background: transparent;
+        margin: 0;
+        box-shadow: none;
+      }
+      .nw .nt:hover {
+        transform: none;
+        background: rgba(23, 64, 201, 0.04);
+      }
+      .nw.open .nt svg {
+        transform: rotate(180deg);
+      }
+      .nd {
+        height: 0;
+        overflow: hidden;
+      }
+      .ni {
+        padding: 6px 24px 22px 124px;
+        display: flex;
+        gap: 16px;
+        justify-content: space-between;
+        align-items: center;
+        flex-wrap: wrap;
+      }
+      .ni p {
+        color: var(--mute);
+        max-width: 56ch;
+      }
+      @media (max-width: 640px) {
+        .ni {
+          padding-left: 24px;
+        }
+      }
+      /* contact */
+      .cf {
+        display: grid;
+        grid-template-columns: 1.1fr 0.9fr;
+        gap: 48px;
+        align-items: start;
+      }
+      .contact-map {
+        display: block;
+        width: 100%;
+        min-height: 280px;
+        aspect-ratio: 4 / 3;
+        border: 0;
+      }
+      @media (max-width: 800px) {
+        .cf {
+          grid-template-columns: 1fr;
+          gap: 32px;
+        }
+      }
+      .fm.lt {
+        margin-top: 20px;
+      }
+      .fm.lt label {
+        color: var(--mute);
+      }
+      .fm.lt input,
+      .fm.lt select,
+      .fm.lt textarea {
+        background: #fff;
+        border-color: var(--line);
+        color: var(--ink);
+      }
+      .ok.lt2 {
+        color: var(--ink);
+        background: #fff;
+        border-color: var(--blue);
+        border-radius: var(--r);
+      }
+      .ok.lt2 b {
+        color: var(--blue);
+      }
+    </style>
+  </head>
+  <body>
+    <div id="bar"></div>
+    <nav>
+      <div class="wrap">
+        <a href="#top" class="logo"
+          ><img class="logo-image" src="images/logo.png" alt="" />
+          Martyrs’ Memorial +2</a
+        >
+        <div class="links" id="links"></div>
+        <div class="nr">
+          <a href="#apply" class="btn"
+            >Join now <i data-lucide="arrow-right" width="16"></i></a
+          ><button class="burger" id="bg" aria-label="Menu">
+            <span></span><span></span>
+          </button>
+        </div>
+      </div>
+    </nav>
+    <div class="mm" id="mm"></div>
+
+    <main id="home">
+      <header id="top" class="hero">
+        <div class="ph" data-l="Hero photograph"></div>
+        <div class="wrap hero-copy">
+          <div>
+            <h1 id="h1"></h1>
+            <p class="fi">Admissions open for Science and Management.</p>
+            <div class="row fi">
+              <a href="#apply" class="btn"
+                >Apply now <i data-lucide="arrow-right" width="16"></i
+              ></a>
+            </div>
+          </div>
+        </div>
+        <a class="hero-scroll" href="#about">
+          <span>Scroll to explore</span>
+          <i data-lucide="arrow-down" aria-hidden="true"></i>
+        </a>
+      </header>
+
+      <section id="about">
+        <div class="wrap two">
+          <div class="rv">
+            <h2>About us</h2>
+            <p class="lead">
+              Founded by experienced educators, we offer +2 programs in Science
+              and Management. Our dedicated faculty guide students academically
+              and help them grow into critical thinkers with a strong sense of
+              social responsibility.
+            </p>
+          </div>
+          <div class="visual ph rv" data-l="Campus photo"></div>
+        </div>
+      </section>
+
+      <section id="principal" class="pr">
+        <div class="wrap st">
+          <div class="sp ph crn rv" data-l="Principal photo"></div>
+          <div class="rv">
+            <h2>Message from the Principal</h2>
+            <p class="pq">
+              “We aim to nurture curious, confident and responsible young people
+              who are ready for university and for life. Every student here is
+              known, guided and challenged.”
+            </p>
+            <h3>Principal Name</h3>
+            <small>Principal, Martyrs’ Memorial +2</small>
+          </div>
+        </div>
+      </section>
+      <section style="padding: 0 0 110px">
+        <div class="wrap">
+          <div class="ns rv">
+            <div>
+              <b data-n="1500" data-s="+">0</b><span>Students enrolled</span>
+            </div>
+            <div>
+              <b data-n="60" data-s="+">0</b><span>Expert faculty</span>
+            </div>
+            <div>
+              <b data-n="25" data-s="+">0</b><span>Years of excellence</span>
+            </div>
+            <div><b data-n="95" data-s="%">0</b><span>Pass rate</span></div>
+          </div>
+        </div>
+      </section>
+
+      <section id="why" class="soft">
+        <div class="wrap two">
+          <div
+            class="visual ph rv"
+            data-l="Student photo"
+            style="aspect-ratio: 1"
+          ></div>
+          <div class="rv">
+            <h2>Why choose us</h2>
+            <p class="lead">
+              We go beyond traditional lectures, blending theory with practical
+              application so students gain the skills and real-world experience
+              they need. A collaborative atmosphere lets them learn from each
+              other, their teachers and industry professionals.
+            </p>
+            <a
+              href="#apply"
+              class="btn"
+              style="margin-top: 28px; background: var(--blue); color: #fff"
+              >Join now <i data-lucide="arrow-right" width="16"></i
+            ></a>
+          </div>
+        </div>
+      </section>
+
+      <div id="programs" class="pin">
+        <div class="track" id="track">
+          <div class="intro">
+            <h2>Academic programs</h2>
+            <p class="lead">
+              Two faculties, one shared ambition. Keep scrolling →
+            </p>
+          </div>
+          <article class="card">
+            <div class="ph program-photo" data-l="Science lab photo"></div>
+            <h3>Science</h3>
+            <p>
+              Our laboratories give students a dynamic space for hands-on
+              experimentation, bridging theory with practice and sparking
+              curiosity about the natural world.
+            </p>
+            <div class="tags">
+              <span>Physics</span><span>Chemistry</span><span>Biology</span
+              ><span>Computer Science</span>
+            </div>
+            <a href="#p-science" class="btn"
+              >Know more <i data-lucide="arrow-right" width="16"></i
+            ></a>
+          </article>
+          <article class="card">
+            <div
+              class="ph program-photo"
+              data-l="Management class photo"
+            ></div>
+            <h3>Management</h3>
+            <p>
+              Marketing, finance, accounting and entrepreneurship, taught
+              through interactive learning and real-world case studies that
+              build decision-making and communication.
+            </p>
+            <div class="tags">
+              <span>Accountancy</span><span>Marketing</span
+              ><span>Economics</span><span>Business Studies</span>
+            </div>
+            <a href="#p-management" class="btn"
+              >Learn more <i data-lucide="arrow-right" width="16"></i
+            ></a>
+          </article>
+          <article class="card join">
+            <h3>Your seat awaits.</h3>
+            <p>
+              Admissions are open for the new batch. Register, sit the entrance
+              exam and join the Martyrs’ Memorial family.
+            </p>
+            <a href="#apply" class="btn"
+              >Register now <i data-lucide="arrow-right" width="16"></i
+            ></a>
+          </article>
+        </div>
+      </div>
+
+      <section id="stories" class="dk">
+        <div class="wrap">
+          <h2>Success stories</h2>
+          <div id="story" class="story-layout">
+            <div class="visual sp ph" data-l="Student photo"></div>
+            <div>
+              <p class="quote" id="sq"></p>
+              <p id="sn" style="margin-top: 24px; color: #cdd8ff"></p>
+            </div>
+          </div>
+          <div class="dots" id="dots"></div>
+        </div>
+      </section>
+
+      <section id="life">
+        <div class="wrap">
+          <div class="rv">
+            <h2>Student life</h2>
+            <p class="lead">
+              Modern classrooms, well-equipped labs and libraries, healthy meals
+              in the canteen and enriching extracurricular activities for a
+              well-rounded you.
+            </p>
+          </div>
+          <div class="lf" id="lifeGrid"></div>
+        </div>
+      </section>
+
+      <div id="gallery" class="pin lt">
+        <div class="track" id="gtrack">
+          <div class="intro">
+            <h2>Gallery</h2>
+            <p class="lead">Keep scrolling →</p>
+          </div>
+        </div>
+      </div>
+
+      <section id="voices">
+        <div class="wrap">
+          <div class="rv">
+            <h2>Students’ thoughts</h2>
+            <p class="lead">
+              Hear it from the students who walk these halls every day.
+            </p>
+          </div>
+          <div class="voices" id="vc"></div>
+        </div>
+      </section>
+
+      <section id="alumni" class="al">
+        <div class="wrap">
+          <div class="rv">
+            <h2>Our alumni</h2>
+            <p class="lead">
+              Graduates of Martyrs’ Memorial +2 are studying, building and
+              leading at universities and organisations in Nepal and abroad.
+            </p>
+          </div>
+          <div class="ast rv">
+            <div><b>3000+</b><span>Alumni</span></div>
+            <div><b>25+</b><span>Batches graduated</span></div>
+            <div><b>15+</b><span>Countries abroad</span></div>
+            <div><b>100+</b><span>Universities</span></div>
+          </div>
+          <div class="alg" id="alg"></div>
+          <a href="#apply" class="btn rv" style="margin-top: 44px"
+            >Join the alumni network <i data-lucide="arrow-right" width="16"></i
+          ></a>
+        </div>
+      </section>
+
+      <section id="faq" class="soft">
+        <div class="wrap" style="max-width: 820px">
+          <div class="rv"><h2>Frequently asked questions</h2></div>
+          <div id="faqs"></div>
+          <div style="margin-top: 32px">
+            <a href="#p-faqs" class="btn"
+              >View all FAQs <i data-lucide="arrow-right" width="16"></i
+            ></a>
+          </div>
+        </div>
+      </section>
+
+      <section id="notices">
+        <div class="wrap" style="max-width: 900px">
+          <div class="rv"><h2>Notices</h2></div>
+          <div class="chips" id="chips"></div>
+          <div id="nt"></div>
+          <div style="text-align: center; margin-top: 36px">
+            <a href="#p-notices" class="btn"
+              >View all notices <i data-lucide="arrow-right" width="16"></i
+            ></a>
+          </div>
+        </div>
+      </section>
+
+      <section id="events" class="soft">
+        <div class="wrap">
+          <div class="rv"><h2>Events</h2></div>
+          <div id="evs"></div>
+          <div style="text-align: center; margin-top: 36px">
+            <a href="#p-events" class="btn"
+              >View all events <i data-lucide="arrow-right" width="16"></i
+            ></a>
+          </div>
+        </div>
+      </section>
+    </main>
+    <main id="pg" hidden></main>
+    <section id="cta" class="ctab" hidden>
+      <div class="wrap">
+        <div>
+          <h2>Have a question?</h2>
+          <p>Talk to our admission team. We reply within one working day.</p>
+        </div>
+        <a href="#p-contact" class="btn"
+          >Contact us <i data-lucide="arrow-right" width="16"></i
+        ></a>
+      </div>
+    </section>
+    <div id="toast" role="status"></div>
+    <section id="apply" class="ap">
+      <div class="wrap" style="max-width: 860px">
+        <div class="rv">
+          <h2>Apply for admission</h2>
+          <p class="lead">
+            Fill in the form and our admission team will contact you about the
+            entrance exam and interview.
+          </p>
+        </div>
+        <form class="fm" id="fm" novalidate>
+          <div class="f">
+            <label for="a1">Student name</label><input id="a1" required />
+          </div>
+          <div class="f">
+            <label for="a2">Phone</label><input id="a2" type="tel" required />
+          </div>
+          <div class="f">
+            <label for="a3">Email</label><input id="a3" type="email" />
+          </div>
+          <div class="f">
+            <label for="a4">Stream</label
+            ><select id="a4" required>
+              <option value="">Choose a stream</option>
+              <option>Science</option>
+              <option>Management</option>
+            </select>
+          </div>
+          <div class="f full">
+            <label for="a5">Previous school &amp; SEE GPA</label
+            ><input id="a5" />
+          </div>
+          <div class="f full">
+            <label for="a6">Message</label
+            ><textarea id="a6" rows="3"></textarea>
+          </div>
+          <button type="submit" class="btn">
+            Submit application <i data-lucide="arrow-right" width="16"></i>
+          </button>
+        </form>
+        <div class="ok" id="ok">
+          <b>Thank you!</b> Your application was received (demo only, nothing is
+          sent).
+        </div>
+      </div>
+    </section>
+
+    <footer id="join">
+      <div class="wrap">
+        <div class="cols">
+          <div>
+            <div class="footer-brand">
+              <img class="footer-logo" src="images/logo.png" alt="" />
+              <h4>Martyrs’ Memorial +2</h4>
+            </div>
+            <p>
+              A +2 college offering Science and Management programs in
+              Biratnagar, Nepal.
+            </p>
+          </div>
+          <div>
+            <h4>Academic programs</h4>
+            <ul>
+              <li>+2 Science Program</li>
+              <li>+2 Management Program</li>
+            </ul>
+          </div>
+          <div>
+            <h4>Contact us</h4>
+            <ul>
+              <li><a href="tel:9805308807">980-5308807</a></li>
+              <li>info@college.edu.np</li>
+              <li>
+                Biratnagar -10, (South of Neel Sadan, college road), Biratnagar,
+                Nepal
+              </li>
+            </ul>
+          </div>
+        </div>
+        <p class="cp">© 2026 Martyrs’ Memorial +2. All rights reserved.</p>
+      </div>
+    </footer>
+
+    <script>
+      const $ = (s) => document.querySelector(s);
+      const menu = [
+        [
+          "About Us",
+          [
+            "About the college",
+            "Resources &amp; Facilities",
+            "Our Philosophy",
+            "Board of Directors",
+            "Message from the Chairman",
+            "Message from the Principal",
+          ],
+        ],
+        ["Academic Program", ["Science", "Management", "Admission process"]],
+        [
+          "Our Team",
+          [
+            "HoDs",
+            "Faculty of Science",
+            "Faculty of Management",
+            "Administration",
+          ],
+        ],
+        [
+          "Student Life",
+          [
+            "ECA Activities",
+            "CCA Activities",
+            "Excursion / Tours",
+            "Alumni",
+            "Social Work",
+            "Photo gallery",
+          ],
+        ],
+        ["Download", ["Book List", "College Prospectus", "Look Book"]],
+        ["Notices", ["Admission", "Examination", "General"]],
+      ];
+      const life = [
+        ["Sports", "trophy", "sports"],
+        ["Library", "book-open", "library"],
+        ["Canteen", "utensils", "canteen"],
+      ];
+      const gal = [
+        "Sports day",
+        "Science lab",
+        "Classroom",
+        "Cultural fest",
+        "Library",
+        "Canteen",
+        "Excursion",
+        "Farewell",
+      ];
+      const stories = [
+        [
+          "High quality education with high quality infrastructure and well-known teachers.",
+          "Student Name",
+          "Science",
+        ],
+        [
+          "Excellent and motivating faculty members with a modern methodology to study.",
+          "Student Name",
+          "Management",
+        ],
+        [
+          "Well qualified teachers with a well equipped science lab. The college helps you to the fullest if you want to learn.",
+          "Student Name",
+          "Science",
+        ],
+      ];
+      const voices = [
+        [
+          "Student Name",
+          "Science Student",
+          "The labs and teachers here made me fall in love with science. I never felt like just a number.",
+        ],
+        [
+          "Student Name",
+          "Management Student",
+          "Case studies and real projects taught me more than textbooks ever could.",
+        ],
+        [
+          "Student Name",
+          "Science Student",
+          "Strict when it matters, supportive always. This college pushed me to give my best.",
+        ],
+      ];
+      const events = [
+        [
+          "Orientation Program",
+          "A new journey begins with new dreams, new friendships and endless possibilities.",
+          "Jun",
+        ],
+        [
+          "Farewell Program",
+          "A heartfelt goodbye to our Grade XII students as they step into a new journey of life.",
+          "Apr",
+        ],
+        [
+          "Music Fest",
+          "The stage came alive with soulful melodies and electrifying performances.",
+          "Feb",
+        ],
+        [
+          "Annual Sports Meet",
+          "The opening ceremony celebrated teamwork, discipline and energy.",
+          "Jan",
+        ],
+      ];
+      const faqs = [
+        [
+          "What streams does the college offer?",
+          "Science and Management, as per NEB guidelines.",
+        ],
+        [
+          "What is the admission process?",
+          "Fill out the registration form, take the entrance examination, attend the interview and get admitted. Counseling and visiting sessions are ongoing.",
+        ],
+        [
+          "What are the benefits of attending?",
+          "A student-centric environment with experienced faculty, modern facilities, practical skills development and personalised guidance.",
+        ],
+        [
+          "What facilities are offered?",
+          "Modern classrooms, well-equipped labs, a vast library, tech-enabled teaching, sports facilities and comfortable study spaces.",
+        ],
+      ];
+
+      $("#links").innerHTML = menu
+        .map(
+          (m) =>
+            `<div class="dd"><a href="#">${m[0]}</a>${m[1].length ? `<ul>${m[1].map((i) => `<li><a href="#">${i}</a></li>`).join("")}</ul>` : ""}</div>`,
+        )
+        .join("");
+      $("#h1").innerHTML = "Bringing the best together"
+        .split(" ")
+        .map((w) => `<span class="w"><span>${w}&nbsp;</span></span>`)
+        .join("");
+      $("#lifeGrid").innerHTML = life
+        .map(
+          (l) =>
+            `<a class="lp rv" href="#p-life-${l[2]}" aria-label="${l[0]} photos"><div class="im ph" data-l="${l[0]} photo"></div><div class="ln"><i data-lucide="${l[1]}"></i><h3>${l[0]}</h3><p>View photos</p></div></a>`,
+        )
+        .join("");
+      $("#gtrack").insertAdjacentHTML(
+        "beforeend",
+        gal
+          .map(
+            (g, i) =>
+              `<figure class="gi ph crn ${i % 3 == 1 ? "y" : ""}" data-l="${g}" style="height:${[430, 320, 470, 370][i % 4]}px"></figure>`,
+          )
+          .join(""),
+      );
+      $("#vc").innerHTML = voices
+        .map(
+          (v, i) =>
+            `<article class="vc rv"><div class="vm ph crn ${i == 1 ? "y" : ""}" data-l="Student video / photo"><span class="pl"><b><i data-lucide="play"></i></b></span></div><div class="vb"><p class="vq">${v[2]}</p><h3>${v[0]}</h3><small>${v[1]}</small></div></article>`,
+        )
+        .join("");
+      $("#evs").innerHTML = events
+        .slice(0, 3)
+        .map(
+          (e) =>
+            `<div class="ev rv"><b>${e[2]}</b><div><h3>${e[0]}</h3><p>${e[1]}</p></div><i data-lucide="arrow-right"></i></div>`,
+        )
+        .join("");
+      $("#faqs").innerHTML = faqs
+        .map(
+          (f) =>
+            `<div class="faq"><button><span>${f[0]}</span><i data-lucide="plus"></i></button><div class="a"><p>${f[1]}</p></div></div>`,
+        )
+        .join("");
+      $("#dots").innerHTML = stories
+        .map((_, i) => `<button aria-label="Story ${i + 1}"></button>`)
+        .join("");
+      const notices = [
+        [
+          "09",
+          "Dec",
+          "Admission",
+          "Admission open for Grade XI (Science & Management), new batch",
+        ],
+        [
+          "05",
+          "Dec",
+          "Examination",
+          "Second terminal examination routine published",
+        ],
+        [
+          "28",
+          "Nov",
+          "General",
+          "Winter vacation and college reopening schedule",
+        ],
+        [
+          "20",
+          "Nov",
+          "Examination",
+          "First terminal results and parent-teacher meeting",
+        ],
+        [
+          "12",
+          "Nov",
+          "Admission",
+          "Entrance examination date and interview schedule",
+        ],
+        [
+          "03",
+          "Nov",
+          "General",
+          "Book list for Grade XI & XII is now available",
+        ],
+      ];
+      const cats = ["All", "Admission", "Examination", "General"];
+      function renderNotices(c) {
+        $("#chips").innerHTML = cats
+          .map(
+            (k) =>
+              `<button class="${k === c ? "on" : ""}" data-k="${k}">${k}</button>`,
+          )
+          .join("");
+        $("#nt").innerHTML = notices
+          .filter((n) => c === "All" || n[2] === c)
+          .slice(0, 4)
+          .map(
+            (n) =>
+              `<div class="nt"><div class="d"><b>${n[0]}</b><small>${n[1]}</small></div><div><span class="tag">${n[2]}</span><h3>${n[3]}</h3></div><i data-lucide="download"></i></div>`,
+          )
+          .join("");
+        document
+          .querySelectorAll("#chips button")
+          .forEach((b) => (b.onclick = () => renderNotices(b.dataset.k)));
+        lucide.createIcons();
+        gsap.from("#nt .nt", {
+          opacity: 0,
+          y: 20,
+          stagger: 0.06,
+          duration: 0.4,
+        });
+      }
+      const alumni = [
+        ["Alumni Name", "Science · Batch 2070", "Medical student, Kathmandu"],
+        [
+          "Alumni Name",
+          "Management · Batch 2072",
+          "Finance analyst, Australia",
+        ],
+        ["Alumni Name", "Science · Batch 2074", "Software engineer, Nepal"],
+        ["Alumni Name", "Management · Batch 2076", "Entrepreneur, Pokhara"],
+      ];
+      $("#alg").innerHTML = alumni
+        .map(
+          (a, i) =>
+            `<div class="alc rv"><div class="ph crn ${i % 2 ? "y" : ""}" data-l="Alumni photo"></div><h3>${a[0]}</h3><small>${a[1]}</small><div class="nw">${a[2]}</div></div>`,
+        )
+        .join("");
+      $("#mm").innerHTML =
+        menu
+          .map(
+            (m) =>
+              `<div class="mg"><button class="mh">${m[0]}${m[1].length ? '<i data-lucide="chevron-down"></i>' : ""}</button><ul>${m[1].map((i) => `<li><a href="#">${i}</a></li>`).join("")}</ul></div>`,
+          )
+          .join("") + '<a href="#apply" class="btn">Join now</a>';
+      renderNotices("All");
+      lucide.createIcons();
+
+      const lps = document.querySelectorAll(".lp");
+      lps[0].classList.add("on");
+      lps.forEach((p) =>
+        p.addEventListener("click", (e) => {
+          if (
+            !matchMedia("(hover:none),(max-width:800px)").matches ||
+            p.classList.contains("on")
+          )
+            return;
+          e.preventDefault();
+          lps.forEach((x) => x.classList.remove("on"));
+          p.classList.add("on");
+          setTimeout(() => ScrollTrigger.refresh(), 620);
+        }),
+      );
+      let cur = -1;
+      function show(i) {
+        if (i === cur) return;
+        cur = i;
+        gsap.to("#story", {
+          opacity: 0,
+          x: -30,
+          duration: 0.25,
+          onComplete: () => {
+            $("#sq").textContent = "\u201C" + stories[i][0] + "\u201D";
+            $("#sn").innerHTML =
+              `<b style="color:#fff">${stories[i][1]}</b> · ${stories[i][2]}`;
+            gsap.fromTo(
+              "#story",
+              { opacity: 0, x: 30 },
+              { opacity: 1, x: 0, duration: 0.4 },
+            );
+          },
+        });
+        document
+          .querySelectorAll("#dots button")
+          .forEach((b, j) => b.classList.toggle("on", j === i));
+      }
+      document
+        .querySelectorAll("#dots button")
+        .forEach((b, i) => (b.onclick = () => show(i)));
+      show(0);
+
+      document.querySelectorAll(".faq").forEach((f) => {
+        const a = f.querySelector(".a");
+        f.querySelector("button").onclick = () => {
+          const o = f.classList.toggle("open");
+          gsap.to(a, {
+            height: o ? "auto" : 0,
+            duration: 0.4,
+            ease: "power2.out",
+          });
+        };
+      });
+      document.querySelector(".faq button").click();
+
+      gsap.registerPlugin(ScrollTrigger);
+      const lenis = new Lenis({ lerp: 0.09 });
+      lenis.on("scroll", ScrollTrigger.update);
+      gsap.ticker.add((t) => lenis.raf(t * 1000));
+      gsap.ticker.lagSmoothing(0);
+      document.querySelectorAll('a[href^="#"]').forEach((a) =>
+        a.addEventListener("click", (e) => {
+          if (a.closest("#mm")) return;
+          const h = a.getAttribute("href");
+          if (h.length > 1 && $(h)) {
+            e.preventDefault();
+            lenis.scrollTo($(h));
+          }
+        }),
+      );
+
+      const mm = $("#mm"),
+        bg = $("#bg");
+      let mo = false;
+      gsap.set(mm, { yPercent: -100, visibility: "hidden" });
+      function tm(o) {
+        mo = o;
+        bg.classList.toggle("open", o);
+        o ? lenis.stop() : lenis.start();
+        if (o) gsap.set(mm, { visibility: "visible" });
+        gsap.to(mm, {
+          yPercent: o ? 0 : -100,
+          duration: 0.6,
+          ease: "power3.inOut",
+          onComplete: () => {
+            if (!o) gsap.set(mm, { visibility: "hidden" });
+          },
+        });
+      }
+      bg.onclick = () => tm(!mo);
+      mm.querySelectorAll(".mg").forEach((g) => {
+        const u = g.querySelector("ul");
+        g.querySelector(".mh").onclick = () => {
+          if (!u.children.length) {
+            tm(false);
+            const r = rt(g.querySelector(".mh").textContent);
+            if (r)
+              setTimeout(() => {
+                if (r[0] == "#") {
+                  pgEl.hidden ? lenis.scrollTo($(r)) : goHome(r.slice(1));
+                } else location.hash = "p-" + r;
+              }, 0);
+            return;
+          }
+          const o = g.classList.toggle("open");
+          gsap.to(u, { height: o ? "auto" : 0, duration: 0.35 });
+        };
+      });
+      mm.querySelectorAll("a").forEach((a) =>
+        a.addEventListener("click", (e) => {
+          e.preventDefault();
+          tm(false);
+          const h = a.getAttribute("href");
+          if (h.length > 1 && $(h)) setTimeout(() => lenis.scrollTo($(h)), 80);
+        }),
+      );
+      gsap.fromTo(
+        ".hero>.ph",
+        { scale: 1.15 },
+        { scale: 1, duration: 2.4, ease: "power3.out" },
+      );
+      gsap.to(".hero>.ph", {
+        yPercent: 12,
+        ease: "none",
+        scrollTrigger: {
+          trigger: ".hero",
+          scrub: true,
+          start: "top top",
+          end: "bottom top",
+        },
+      });
+      gsap.from(".hero h1 .w span", {
+        yPercent: 110,
+        duration: 1.1,
+        stagger: 0.08,
+        ease: "power4.out",
+        delay: 0.2,
+      });
+      gsap.from(".fi", {
+        opacity: 0,
+        y: 24,
+        duration: 1,
+        stagger: 0.12,
+        delay: 0.8,
+        ease: "power3.out",
+      });
+      gsap.to("#bar", {
+        scaleX: 1,
+        ease: "none",
+        scrollTrigger: { scrub: 0.3, start: 0, end: "max" },
+      });
+      document
+        .querySelectorAll(".rv")
+        .forEach((el) =>
+          gsap.from(el, {
+            opacity: 0,
+            y: 40,
+            duration: 0.9,
+            ease: "power3.out",
+            scrollTrigger: { trigger: el, start: "top 90%", once: true },
+          }),
+        );
+      [
+        ["#programs", "#track"],
+        ["#gallery", "#gtrack"],
+      ].forEach(([p, t]) => {
+        const tr = $(t);
+        gsap.to(tr, {
+          x: () => -(tr.scrollWidth - innerWidth),
+          ease: "none",
+          scrollTrigger: {
+            trigger: p,
+            pin: true,
+            scrub: 1,
+            end: () => "+=" + (tr.scrollWidth - innerWidth),
+            invalidateOnRefresh: true,
+          },
+        });
+      });
+
+      document.querySelectorAll("[data-n]").forEach((el) => {
+        const n = +el.dataset.n,
+          o = { v: 0 };
+        ScrollTrigger.create({
+          trigger: el,
+          start: "top 90%",
+          once: true,
+          onEnter: () =>
+            gsap.to(o, {
+              v: n,
+              duration: 1.8,
+              ease: "power2.out",
+              onUpdate: () =>
+                (el.textContent =
+                  Math.round(o.v).toLocaleString() + el.dataset.s),
+            }),
+        });
+      });
+      $("#fm").addEventListener("submit", (e) => {
+        e.preventDefault();
+        let bad = 0;
+        ["a1", "a2", "a4"].forEach((id) => {
+          const f = $("#" + id),
+            x = !f.value.trim();
+          f.classList.toggle("er", x);
+          bad += x;
+        });
+        const m = $("#a3");
+        if (m.value && !/^\S+@\S+\.\S+$/.test(m.value)) {
+          m.classList.add("er");
+          bad++;
+        } else m.classList.remove("er");
+        if (bad) return;
+        $("#fm").style.display = "none";
+        $("#ok").style.display = "block";
+        gsap.from("#ok", { opacity: 0, y: 20, duration: 0.5 });
+        ScrollTrigger.refresh();
+      });
+      addEventListener("load", () => ScrollTrigger.refresh());
+
+      /* ===== INNER PAGES (hash router: #p-about, #p-science ...) ===== */
+      const G = (h, a) => ["grid", h, a],
+        O = (h, a) => ["ov", h, a],
+        F = (a) => ["facts", "", a],
+        S = (h, a, n) => ["sub", h, a, n],
+        I = (h, a) => ["pics", h, a],
+        T = (h, d, x) => ["txt", h, d, x],
+        P = (h, a) => ["ppl", h, a],
+        L = (h, a) => ["list", h, a];
+      const DL = [
+        [
+          "Admission form",
+          "PDF",
+          "1.2 MB",
+          "Admission",
+          "Fill in and bring to the admission desk.",
+        ],
+        [
+          "Scholarship application",
+          "PDF",
+          "800 KB",
+          "Admission",
+          "For high SEE scorers and families in need.",
+        ],
+        [
+          "Science book list",
+          "PDF",
+          "300 KB",
+          "Books",
+          "Books for Grade XI and XII Science.",
+        ],
+        [
+          "Management book list",
+          "PDF",
+          "300 KB",
+          "Books",
+          "Books for Grade XI and XII Management.",
+        ],
+        [
+          "Exam routine",
+          "PDF",
+          "500 KB",
+          "Exams",
+          "Dates and timings for terminal exams.",
+        ],
+        [
+          "Academic calendar",
+          "PDF",
+          "600 KB",
+          "Exams",
+          "Holidays, events and exam weeks.",
+        ],
+        [
+          "College prospectus",
+          "PDF",
+          "4.5 MB",
+          "Guides",
+          "Programs, fees, rules and facilities.",
+        ],
+        [
+          "Look book",
+          "PDF",
+          "6.1 MB",
+          "Guides",
+          "A photo tour of life on campus.",
+        ],
+      ];
+      const EVP = [
+        [
+          "12",
+          "Jan",
+          "Annual Sports Meet",
+          "Three days of track, field and house matches, opened by a march past.",
+          "Sports",
+          "9:00 AM",
+          "College ground",
+          "up",
+        ],
+        [
+          "21",
+          "Feb",
+          "Music Fest",
+          "Bands, solos and group dances from every class on one stage.",
+          "Cultural",
+          "2:00 PM",
+          "Main hall",
+          "up",
+        ],
+        [
+          "18",
+          "Mar",
+          "Science and Business Fair",
+          "Student projects, quizzes and mini shops open to parents.",
+          "Academic",
+          "10:00 AM",
+          "Labs and classrooms",
+          "up",
+        ],
+        [
+          "14",
+          "Apr",
+          "Farewell Program",
+          "A warm send-off for our Grade XII batch.",
+          "Cultural",
+          "1:00 PM",
+          "Main hall",
+          "up",
+        ],
+        [
+          "10",
+          "Jun",
+          "Orientation Program",
+          "A welcome day for the new batch and their families.",
+          "Academic",
+          "10:00 AM",
+          "Main hall",
+          "up",
+        ],
+        [
+          "20",
+          "Nov",
+          "Parent Teacher Meeting",
+          "Parents meet teachers to talk about first terminal results.",
+          "Academic",
+          "11:00 AM",
+          "Classrooms",
+          "past",
+        ],
+        [
+          "02",
+          "Oct",
+          "Dashain Cultural Program",
+          "Songs, dances and a shared tika celebration.",
+          "Cultural",
+          "12:00 PM",
+          "Main hall",
+          "past",
+        ],
+        [
+          "15",
+          "Sep",
+          "Teachers Day",
+          "Students thank their teachers with performances and gifts.",
+          "Social",
+          "11:00 AM",
+          "Main hall",
+          "past",
+        ],
+        [
+          "05",
+          "Aug",
+          "Blood Donation Camp",
+          "Yearly camp held with the Red Cross.",
+          "Social",
+          "9:30 AM",
+          "Health room",
+          "past",
+        ],
+      ];
+      const FQ = [
+        [
+          "Admission",
+          "What streams does the college offer?",
+          "Science and Management, as per NEB guidelines.",
+        ],
+        [
+          "Admission",
+          "What is the admission process?",
+          "Register, take the entrance exam, attend the interview and confirm your seat. The Admission process page lists every step.",
+        ],
+        [
+          "Admission",
+          "Which documents do I need?",
+          "SEE grade sheet, character certificate, passport size photos and a copy of your citizenship or birth certificate.",
+        ],
+        [
+          "Admission",
+          "Is a scholarship available?",
+          "Yes, for high SEE scorers and families in need. Ask the admission desk for the application form.",
+        ],
+        [
+          "Academics",
+          "Which optional subjects can I choose?",
+          "Science students pick three from Physics, Chemistry, Biology, Mathematics and Computer Science. Management students pick three from Accountancy, Business Studies, Economics, Marketing and Business Mathematics.",
+        ],
+        [
+          "Academics",
+          "How are students assessed?",
+          "Through two terminal exams, a pre-board exam, practicals, projects and regular class tests.",
+        ],
+        [
+          "Facilities",
+          "What facilities are offered?",
+          "Modern classrooms, well-equipped labs, a vast library, tech-enabled teaching, sports facilities and comfortable study spaces.",
+        ],
+        [
+          "Facilities",
+          "Is school transport available?",
+          "Yes, buses run on fixed routes across the city. Ask the office for routes and fees.",
+        ],
+        [
+          "Facilities",
+          "Is there a canteen?",
+          "Yes, fresh and hygienic meals, snacks and drinking water are served every day.",
+        ],
+        [
+          "Fees",
+          "How can I pay the fees?",
+          "Fees can be paid at the college office or by bank deposit. Exact amounts will be shared during admission.",
+        ],
+      ];
+      const CAL = [
+        ["Baisakh", [["Orientation", "e"]]],
+        ["Jestha", [["First terminal exams", "x"]]],
+        ["Asadh", []],
+        ["Shrawan", [["Sports week", "e"]]],
+        [
+          "Bhadra",
+          [
+            ["Teachers day", "e"],
+            ["Blood donation camp", "e"],
+          ],
+        ],
+        ["Ashwin", [["Dashain holidays", "b"]]],
+        ["Kartik", [["Annual day", "e"]]],
+        ["Mangsir", [["Second terminal exams", "x"]]],
+        ["Poush", [["Winter vacation", "b"]]],
+        ["Magh", [["Science and business fair", "e"]]],
+        ["Falgun", [["Pre-board exams", "x"]]],
+        [
+          "Chaitra",
+          [
+            ["Farewell", "e"],
+            ["Final exams", "x"],
+          ],
+        ],
+      ];
+      const ND = {
+        Admission:
+          "Applications stay open until seats are filled. Collect the form from the office or download it from the Downloads page.",
+        Examination:
+          "Please check the routine carefully, carry your admit card and arrive 20 minutes early.",
+        General:
+          "Read the full circular and ask the college office if you have any questions.",
+      };
+      const PG = {
+        about: {
+          t: "About the college",
+          s: "Two years that shape what comes next.",
+          b: [
+            T(
+              "Who we are",
+              "Founded by experienced educators, Martyrs’ Memorial +2 offers Science and Management programs under NEB. We combine strong academics with discipline, creativity and social responsibility, and we take pride in knowing every student by name. Named in honour of the martyrs who gave their lives for the nation, our college teaches that real education builds character as well as careers.",
+              "Campus photo",
+            ),
+            F([
+              ["25+", "Years of excellence"],
+              ["1500+", "Students enrolled"],
+              ["60+", "Expert faculty"],
+              ["3000+", "Proud alumni"],
+            ]),
+            G("Mission, vision & motto", [
+              [
+                "Our mission",
+                "To provide quality, affordable +2 education that prepares students for higher studies and responsible citizenship.",
+              ],
+              [
+                "Our vision",
+                "To be a leading college in Nepal, known for academic excellence, discipline and service to society.",
+              ],
+              ["Our motto", "Learn with honour. Lead with purpose."],
+            ]),
+            [
+              "tl",
+              "Our journey",
+              [
+                [
+                  "2000",
+                  "College founded",
+                  "Started with one block, two programs and a small team of dedicated teachers.",
+                ],
+                [
+                  "2008",
+                  "Science labs & library",
+                  "New laboratories, a library and computer facilities opened for students.",
+                ],
+                [
+                  "2015",
+                  "Campus expansion",
+                  "Added smart classrooms, a sports ground and a canteen.",
+                ],
+                [
+                  "2020",
+                  "Digital learning",
+                  "Moved quickly to online classes and built a blended-learning culture.",
+                ],
+                [
+                  "2025",
+                  "Silver jubilee",
+                  "Celebrated 25 years with alumni, parents and well-wishers.",
+                ],
+              ],
+            ],
+            I("Campus glimpses", ["Main building", "Library", "Sports ground"]),
+            G("Our philosophy", [
+              [
+                "Excellence",
+                "High standards in teaching, learning and conduct.",
+              ],
+              ["Integrity", "Honesty and respect in everything we do."],
+              ["Innovation", "Practical, project-based, modern learning."],
+              ["Community", "Service, teamwork and care for society."],
+            ]),
+            G("Why families choose us", [
+              [
+                "Experienced faculty",
+                "Qualified teachers who mentor, not just lecture.",
+              ],
+              [
+                "Strong results",
+                "Consistently high pass rates and top NEB scorers.",
+              ],
+              ["Safe campus", "CCTV, discipline and caring staff."],
+              [
+                "Career guidance",
+                "Counseling for universities in Nepal and abroad.",
+              ],
+              [
+                "Affordable fees",
+                "Scholarships for deserving and talented students.",
+              ],
+              ["Active alumni", "A network that supports current students."],
+            ]),
+            P("Board of Directors", [
+              ["Chairman Name", "Chairman"],
+              ["Member Name", "Director"],
+              ["Member Name", "Director"],
+              ["Member Name", "Director"],
+            ]),
+          ],
+        },
+        message: {
+          t: "Messages",
+          s: "Words from our leadership.",
+          b: [
+            T(
+              "Message from the Chairman",
+              "Our vision is a college where every student discovers their potential and serves society with pride. We invest in people, facilities and values so that Martyrs’ Memorial +2 stays a place of opportunity.",
+              "Chairman photo",
+            ),
+            T(
+              "Message from the Principal",
+              "Learning does not stop at the classroom door. We nurture curious, confident and responsible young people who are ready for university and for life.",
+              "Principal photo",
+            ),
+          ],
+        },
+        facilities: {
+          t: "Resources & Facilities",
+          s: "Everything a student needs to learn and grow.",
+          b: [
+            T(
+              "A campus built for learning",
+              "Every facility is planned around one goal: giving students the space, tools and calm they need to do their best work. Labs, library and classrooms are open throughout the school day, with supervised study hours after class.",
+              "Campus facilities photo",
+            ),
+            F([
+              ["6", "Science and computer labs"],
+              ["10,000+", "Books in the library"],
+              ["25", "Smart classrooms"],
+              ["12", "Transport routes"],
+            ]),
+            I("Around the campus", [
+              "Science lab",
+              "Library",
+              "Smart classroom",
+            ]),
+            O("Our facilities", [
+              [
+                "Science labs",
+                "Separate, well-equipped physics, chemistry and biology labs with one student per workstation for practicals.",
+              ],
+              [
+                "Computer lab",
+                "Modern computers with fast internet for Computer Science, Accountancy software and project work.",
+              ],
+              [
+                "Library",
+                "Textbooks, reference books, journals, newspapers and a quiet reading hall with long opening hours.",
+              ],
+              [
+                "Smart classrooms",
+                "Projectors, audio and digital boards for clear, interactive lessons.",
+              ],
+              [
+                "Canteen",
+                "Fresh, hygienic and affordable meals, snacks and drinking water every day.",
+              ],
+              [
+                "Sports ground",
+                "Football, basketball, volleyball and indoor games such as table tennis and chess.",
+              ],
+              [
+                "Transport",
+                "Safe school buses across the city with trained drivers and fixed routes.",
+              ],
+              [
+                "Health & safety",
+                "First-aid room, CCTV, fire safety equipment and a counselor on campus.",
+              ],
+            ]),
+            [
+              "tl",
+              "A day on campus",
+              [
+                [
+                  "9:30",
+                  "Morning assembly",
+                  "Prayer, notices and a short talk to start the day.",
+                ],
+                [
+                  "10:00",
+                  "Classes and practicals",
+                  "Theory classes with lab sessions scheduled by subject.",
+                ],
+                [
+                  "1:00",
+                  "Lunch and library",
+                  "Canteen break, followed by reading time in the library.",
+                ],
+                [
+                  "2:00",
+                  "Clubs and sports",
+                  "Co-curricular activities and games in the afternoon.",
+                ],
+                [
+                  "4:00",
+                  "Supervised study",
+                  "Homework help and exam preparation with teachers.",
+                ],
+              ],
+            ],
+            L("Facility guides", [
+              ["Library rules and timings", "PDF · 200 KB"],
+              ["Transport routes and fees", "PDF · 350 KB"],
+              ["Lab safety guidelines", "PDF · 180 KB"],
+            ]),
+          ],
+        },
+        science: {
+          t: "+2 Science",
+          s: "Hands-on learning that sparks curiosity.",
+          b: [
+            T(
+              "Science program",
+              "Our laboratories give students a space for hands-on experimentation, bridging theory with practice and preparing them for medicine, engineering, IT and research.",
+              "Science lab photo",
+            ),
+            F([
+              ["2 yrs", "Grade XI to XII, NEB"],
+              ["25", "Credit hours per grade"],
+              ["3 + 3", "Compulsory + optional subjects"],
+              ["80", "Seats per batch"],
+            ]),
+            I("Inside the faculty", [
+              "Physics lab",
+              "Chemistry lab",
+              "Computer lab",
+            ]),
+            S(
+              "Subjects & credit hours",
+              [
+                ["Compulsory English", "Compulsory", "4", "100"],
+                ["Compulsory Nepali", "Compulsory", "3", "75"],
+                ["Social Studies & Life Skills", "Compulsory", "3", "75"],
+                ["Physics", "Optional", "5", "100"],
+                ["Chemistry", "Optional", "5", "100"],
+                ["Biology", "Optional", "5", "100"],
+                ["Mathematics", "Optional", "5", "100"],
+                ["Computer Science", "Optional", "5", "100"],
+              ],
+              "Students choose three optional subjects (Physics and Chemistry plus one more). Credit hours and marks are placeholders based on the NEB structure; confirm exact figures with the college.",
+            ),
+            G("Where it leads", [
+              ["Medicine & nursing", "MBBS, BDS, BSc Nursing, pharmacy."],
+              ["Engineering & IT", "BE, BSc CSIT, BCA and architecture."],
+              ["Pure sciences", "BSc, research and teaching careers."],
+              [
+                "Agriculture & forestry",
+                "BSc Agriculture, forestry and environment.",
+              ],
+            ]),
+            L("Admission requirements", [
+              ["SEE grade sheet", "Minimum GPA as per college policy"],
+              ["Entrance exam", "Science and mathematics based"],
+              ["Documents", "Photos, citizenship or birth certificate"],
+            ]),
+          ],
+        },
+        management: {
+          t: "+2 Management",
+          s: "Business thinking through real-world cases.",
+          b: [
+            T(
+              "Management program",
+              "Marketing, finance, accounting and entrepreneurship, taught through interactive learning and case studies that build decision-making and communication.",
+              "Management class photo",
+            ),
+            F([
+              ["2 yrs", "Grade XI to XII, NEB"],
+              ["25", "Credit hours per grade"],
+              ["3 + 3", "Compulsory + optional subjects"],
+              ["80", "Seats per batch"],
+            ]),
+            I("Inside the faculty", [
+              "Accounting class",
+              "Business seminar",
+              "Case study session",
+            ]),
+            S(
+              "Subjects & credit hours",
+              [
+                ["Compulsory English", "Compulsory", "4", "100"],
+                ["Compulsory Nepali", "Compulsory", "3", "75"],
+                ["Social Studies & Life Skills", "Compulsory", "3", "75"],
+                ["Accountancy", "Optional", "5", "100"],
+                ["Business Studies", "Optional", "5", "100"],
+                ["Economics", "Optional", "5", "100"],
+                ["Marketing", "Optional", "5", "100"],
+                ["Business Mathematics", "Optional", "5", "100"],
+              ],
+              "Students choose three optional subjects. Credit hours and marks are placeholders based on the NEB structure; confirm exact figures with the college.",
+            ),
+            G("Where it leads", [
+              ["BBA, BBS & BBM", "Business and management degrees."],
+              ["CA & finance", "Chartered accountancy, banking, insurance."],
+              ["Entrepreneurship", "Start and grow your own business."],
+              [
+                "Hospitality & tourism",
+                "Hotel management and travel industry.",
+              ],
+            ]),
+            L("Admission requirements", [
+              ["SEE grade sheet", "Minimum GPA as per college policy"],
+              ["Entrance exam", "English and general aptitude"],
+              ["Documents", "Photos, citizenship or birth certificate"],
+            ]),
+          ],
+        },
+        team: {
+          t: "Our Team",
+          s: "Experienced educators who guide every student.",
+          b: [
+            T(
+              "Teachers who mentor",
+              "Our faculty combine strong subject knowledge with patience and care. Many have more than ten years of teaching experience, and all take part in regular training so classes stay modern and practical.",
+              "Faculty group photo",
+            ),
+            F([
+              ["60+", "Teachers and staff"],
+              ["12 yrs", "Average experience"],
+              ["1 : 20", "Teacher to student ratio"],
+              ["90%", "With a master’s degree"],
+            ]),
+            P("Heads of Department", [
+              ["Name Surname", "HoD, Science"],
+              ["Name Surname", "HoD, Management"],
+              ["Name Surname", "Examination Coordinator"],
+              ["Name Surname", "Student Counselor"],
+            ]),
+            P("Faculty of Science", [
+              ["Name Surname", "Physics"],
+              ["Name Surname", "Chemistry"],
+              ["Name Surname", "Biology"],
+              ["Name Surname", "Mathematics"],
+              ["Name Surname", "Computer Science"],
+              ["Name Surname", "Lab Assistant"],
+            ]),
+            P("Faculty of Management", [
+              ["Name Surname", "Accountancy"],
+              ["Name Surname", "Economics"],
+              ["Name Surname", "Business Studies"],
+              ["Name Surname", "Marketing"],
+              ["Name Surname", "Business Mathematics"],
+              ["Name Surname", "Computer Instructor"],
+            ]),
+            P("Compulsory subjects", [
+              ["Name Surname", "English"],
+              ["Name Surname", "Nepali"],
+              ["Name Surname", "Social Studies"],
+              ["Name Surname", "Physical Education"],
+            ]),
+            P("Administration", [
+              ["Name Surname", "Admin Head"],
+              ["Name Surname", "Accountant"],
+              ["Name Surname", "Librarian"],
+              ["Name Surname", "Receptionist"],
+              ["Name Surname", "IT Officer"],
+              ["Name Surname", "Transport In-charge"],
+            ]),
+            G("How we support our teachers", [
+              [
+                "Regular training",
+                "Workshops every term on teaching methods and technology.",
+              ],
+              [
+                "Peer learning",
+                "Teachers observe each other’s classes and share ideas.",
+              ],
+              [
+                "Open doors",
+                "Parents can meet teachers on fixed days every month.",
+              ],
+              [
+                "Recognition",
+                "Yearly awards for outstanding teaching and service.",
+              ],
+            ]),
+          ],
+        },
+        activities: {
+          t: "Student Life",
+          s: "Beyond the classroom.",
+          b: [
+            T(
+              "Always something going on",
+              "From orientation to farewell, our calendar is full of events that build friendships, confidence and leadership. Every student is encouraged to join at least one club and one sport.",
+              "Student life photo",
+            ),
+            F([
+              ["20+", "Clubs and societies"],
+              ["15", "Events every year"],
+              ["500+", "Students in activities"],
+              ["1", "Excursion per batch"],
+            ]),
+            I("Moments from campus", [
+              "Annual day",
+              "Sports week",
+              "Excursion",
+            ]),
+            O("Extra-curricular (ECA)", [
+              ["Music & dance", "Cultural programs, choir and band practice."],
+              [
+                "Debate & public speaking",
+                "Inter-school debates and speech contests.",
+              ],
+              ["Art & photography", "Exhibitions, painting and a photo club."],
+              [
+                "Science & business clubs",
+                "Fairs, quizzes and mini-enterprise days.",
+              ],
+            ]),
+            O("Co-curricular (CCA)", [
+              [
+                "Sports",
+                "Football, basketball, volleyball, table tennis and athletics.",
+              ],
+              [
+                "Scouts & Red Cross",
+                "Discipline, first aid and community service.",
+              ],
+              ["Quiz & journalism", "Quiz teams and a student-run newsletter."],
+              [
+                "Leadership council",
+                "Student council elections and house captains.",
+              ],
+            ]),
+            O("Excursions & tours", [
+              [
+                "Educational tours",
+                "Industry, museum and heritage site visits.",
+              ],
+              [
+                "Science trips",
+                "Research centres, power plants and observatories.",
+              ],
+              ["Business visits", "Banks, factories and trade fairs."],
+              ["Annual picnic", "A relaxed day out for the whole batch."],
+            ]),
+            O("Social work", [
+              ["Blood donation", "Yearly camp with the Red Cross."],
+              [
+                "Clean-up drives",
+                "Campus and neighbourhood cleaning campaigns.",
+              ],
+              [
+                "Community outreach",
+                "Teaching and donation drives for nearby schools.",
+              ],
+              [
+                "Awareness rallies",
+                "Health, environment and road-safety programs.",
+              ],
+            ]),
+            ["cal", "Yearly calendar", CAL],
+          ],
+        },
+        notices: {
+          t: "Notices",
+          s: "Latest announcements from the college.",
+          b: [["nps", "", 0]],
+        },
+        events: {
+          t: "Events",
+          s: "What is happening at Martyrs’ Memorial +2.",
+          b: [["evp", "", 0]],
+        },
+        admission: {
+          t: "Admission process",
+          s: "Five simple steps from registration to your first class.",
+          b: [
+            [
+              "steps",
+              "How to apply",
+              [
+                [
+                  "Register",
+                  "Fill in the online form or collect one from the college office.",
+                ],
+                [
+                  "Entrance exam",
+                  "Sit a short written test covering English, Maths and basic science or business.",
+                ],
+                [
+                  "Interview",
+                  "A friendly chat with the principal and the stream coordinator.",
+                ],
+                [
+                  "Result and counselling",
+                  "Results come with a counselling session on streams and subjects.",
+                ],
+                [
+                  "Confirm your seat",
+                  "Submit your documents and pay the admission fee.",
+                ],
+              ],
+            ],
+            L("Documents to bring", [
+              ["SEE grade sheet", "Original and one photocopy"],
+              ["Character certificate", "From your previous school"],
+              ["Passport size photos", "Four recent photos"],
+              ["Citizenship or birth certificate", "One photocopy"],
+            ]),
+            [
+              "cta",
+              "Ready to start?",
+              "Admissions are open for the new batch. It takes about five minutes to fill in the form.",
+            ],
+          ],
+        },
+        gallery: {
+          t: "Gallery",
+          s: "Moments from around the college.",
+          b: [
+            [
+              "mas",
+              "",
+              [...gal, "Annual day", "Science fair", "Music fest", "Assembly"],
+            ],
+            ["back", "#p-activities", "Back to Student life"],
+          ],
+        },
+        faqs: {
+          t: "FAQs",
+          s: "Quick answers to common questions.",
+          b: [["faqp", "", FQ]],
+        },
+        downloads: {
+          t: "Downloads",
+          s: "Forms, lists and routines in one place.",
+          b: [["dls", "", DL]],
+        },
+        contact: {
+          t: "Contact us",
+          s: "We would love to hear from you.",
+          b: [
+            G("Get in touch", [
+              ["Phone", "980-5308807"],
+              ["Email", "info@college.edu.np"],
+              [
+                "Address",
+                "Biratnagar -10, (South of Neel Sadan, college road), Biratnagar, Nepal",
+              ],
+              ["Office hours", "Sunday to Friday, 8:00 AM to 4:00 PM"],
+            ]),
+            ["cf", "", 0],
+          ],
+        },
+      };
+      const pgEl = $("#pg"),
+        homeEl = $("#home");
+      const LPG = {
+        "life-sports": [
+          "Sports",
+          "Football, basketball and track days on our ground.",
+          "Football match,Basketball,Relay race,Volleyball,Table tennis,Chess,Prize giving,Team huddle,Cheering crowd",
+        ],
+        "life-library": [
+          "Library",
+          "A quiet place with thousands of books.",
+          "Reading hall,Book shelves,Study corner,Newspaper rack,Group study,Book fair,Reference section,Late study,Librarian desk",
+        ],
+        "life-canteen": [
+          "Canteen",
+          "Fresh meals and a place to meet friends.",
+          "Lunch break,Fresh snacks,Tea counter,Seating area,Kitchen,Festival food,Friends together,Healthy menu,Clean water",
+        ],
+        "moment-annual-day": [
+          "Annual day",
+          "Performances, awards and proud families.",
+          "Opening dance,Chief guest,Award winners,Stage band,Drama,Group photo,Backstage,Audience,Closing song",
+        ],
+        "moment-sports-week": [
+          "Sports week",
+          "A week of races, matches and cheering.",
+          "March past,Relay race,Tug of war,Long jump,Football final,House teams,Medal ceremony,Warm up,Cheering crowd",
+        ],
+        "moment-excursion": [
+          "Excursion",
+          "Learning outside the classroom walls.",
+          "Bus ride,Group photo,Museum visit,Hill walk,Lunch stop,Science centre,Campfire,Guide talk,Return journey",
+        ],
+      };
+      for (const k in LPG) {
+        const [t, s, l] = LPG[k];
+        PG[k] = {
+          t,
+          s,
+          u: 1,
+          b: [
+            ["mas", "", l.split(",")],
+            ["back", "#p-activities", "Back to Student life"],
+          ],
+        };
+      }
+      const MP = {
+        "Annual day": "moment-annual-day",
+        "Sports week": "moment-sports-week",
+        Excursion: "moment-excursion",
+      };
+      const IMG = {
+        campus: "images/college/campus.jpg",
+        classroom: "images/college/classroom.jpg",
+        lab: "images/college/lab.jpg",
+        library: "images/college/library.jpg",
+        libraryStudents: "images/college/library-students.jpg",
+        cafeteria: "images/college/cafeteria.jpg",
+        students: [
+          "images/college/students-03.jpg",
+          "images/college/library-students.jpg",
+          "images/college/classroom.jpg",
+          "images/college/cafeteria.jpg",
+        ],
+      };
+      const photoUse = {};
+      function photoFor(label) {
+        const name = (label || "").toLowerCase();
+        let group, photos;
+        if (/(hero|campus|building|entrance|facility)/.test(name)) {
+          group = "campus";
+          photos = [IMG.campus, IMG.classroom];
+        } else if (/(lab|science|chemistry|biology|physics)/.test(name)) {
+          group = "lab";
+          photos = [IMG.lab, IMG.classroom];
+        } else if (/(library|book|reading|study)/.test(name)) {
+          group = "library";
+          photos = [IMG.library, IMG.libraryStudents];
+        } else if (/(canteen|cafeteria|food|lunch)/.test(name)) {
+          group = "cafeteria";
+          photos = [IMG.cafeteria, IMG.students[3]];
+        } else if (/(sport|football|basketball|field|match|race)/.test(name)) {
+          group = "sports";
+          photos = [IMG.campus, IMG.students[0]];
+        } else if (/(event|annual|stage|farewell|festival|dance|excursion|ceremony|performance|trip)/.test(name)) {
+          group = "events";
+          photos = [IMG.students[0], IMG.classroom, IMG.cafeteria];
+        } else if (/(class|lesson|computer|management)/.test(name)) {
+          group = "classroom";
+          photos = [IMG.classroom, IMG.students[0]];
+        } else if (/(principal|chairman|faculty|staff|teacher|student|alumni|group|people|portrait|photo)/.test(name)) {
+          group = "people";
+          photos = IMG.students;
+        } else {
+          group = "campus";
+          photos = [IMG.campus, IMG.classroom];
+        }
+        const index = photoUse[group] || 0;
+        photoUse[group] = index + 1;
+        return photos[index % photos.length];
+      }
+      const lzo = new IntersectionObserver(
+        (es) =>
+          es.forEach((e) => {
+            if (e.isIntersecting) lzLoad(e.target);
+          }),
+        { rootMargin: "400px" },
+      );
+      function lzLoad(el) {
+        lzo.unobserve(el);
+        const u = el.dataset.src;
+        if (!u) return;
+        const i = new Image();
+        i.alt = el.dataset.l || "";
+        i.loading = "lazy";
+        i.decoding = "async";
+        i.dataset.lz = 1;
+        i.onload = () => el.classList.add("ld");
+        i.src = u;
+        el.prepend(i);
+      }
+      function lazyScan(r = document) {
+        r.querySelectorAll(".ph").forEach((el) => {
+          if (el._lz) return;
+          el._lz = 1;
+          if (!el.dataset.src) el.dataset.src = photoFor(el.dataset.l);
+          if (!el.dataset.src) return;
+          el.closest(".hero") || el.classList.contains("program-photo")
+            ? lzLoad(el)
+            : lzo.observe(el);
+        });
+      }
+      const blk = (b) => {
+        const [k, h, d, x] = b;
+        if (k == "cal")
+          return `<section class='pgs'><div class='wrap'><h2>${h}</h2><div class='lg'><span><i class='dt e'></i>Event</span><span><i class='dt x'></i>Exam</span><span><i class='dt b'></i>Break</span></div><div class='cal'>${d.map((m) => `<div class='cm ${m[1].length ? "has" : "none"}'><h3>${m[0]}</h3>${m[1].length ? `<ul>${m[1].map((v) => `<li><i class='dt ${v[1]}'></i>${v[0]}</li>`).join("")}</ul>` : `<p>No events</p>`}</div>`).join("")}</div></div></section>`;
+        if (k == "dls")
+          return `<section class='pgs'><div class='wrap' style='max-width:960px'><div class='dtool'><input id='dq' type='search' placeholder='Search documents' aria-label='Search documents'><div class='chips' id='dch'>${chips(["All", "Admission", "Books", "Exams", "Guides"], "data-dc")}</div></div><p class='tn' id='dn' style='margin:0 0 14px'>${d.length} documents</p><div id='dls'>${d.map(dlRow).join("")}</div><p id='de' class='emp' hidden>No documents match your search.</p></div></section>`;
+        if (k == "evp") {
+          const nx = EVP.find((e) => e[7] == "up");
+          return `<section class='pgs'><div class='wrap'><div class='fe dk'><div class='ph' data-l='${nx[2]} photo'></div><div class='ft'><span class='lb'>Next event</span><h2>${nx[2]}</h2><p>${nx[3]}</p><ul class='emeta'><li><i data-lucide='calendar' width='16'></i>${nx[0]} ${nx[1]}</li><li><i data-lucide='clock' width='16'></i>${nx[5]}</li><li><i data-lucide='map-pin' width='16'></i>${nx[6]}</li></ul><a href='#p-contact' class='btn'>Ask about this event</a></div></div><div class='chips' id='ech'>${chips(["All", "Upcoming", "Past", "Academic", "Cultural", "Sports", "Social"], "data-ev")}</div><div class='eg' id='evg'>${evCards("All")}</div></div></section>`;
+        }
+        if (k == "nps")
+          return `<section class='pgs'><div class='wrap' style='max-width:900px'><div class='chips' id='nch'>${chips(["All", "Admission", "Examination", "General"], "data-nc")}</div><div id='npl'>${ntRows("All")}</div></div></section>`;
+        if (k == "faqp")
+          return `<section class='pgs'><div class='wrap' style='max-width:860px'><div class='dtool'><input id='fq' type='search' placeholder='Search questions' aria-label='Search questions'><div class='chips' id='fch'>${chips(["All", "Admission", "Academics", "Facilities", "Fees"], "data-fc")}</div></div><div id='fql'>${d.map((f) => `<div class='faq' data-c='${f[0]}' data-t='${(f[1] + " " + f[2]).toLowerCase()}'><button><span>${f[1]}</span><i data-lucide='plus'></i></button><div class='a'><p>${f[2]}</p></div></div>`).join("")}</div><p id='fe2' class='emp' hidden>No questions match your search.</p><div class='sc'><h3>Still have a question?</h3><p>Our admission team replies within one working day.</p><a href='#p-contact' class='btn'>Contact us</a></div></div></section>`;
+        if (k == "cf")
+          return `<section class='pgs soft'><div class='wrap cf'><div><h2>Send us a message</h2><form class='fm lt' id='cfm' novalidate><div class='f'><label for='c1'>Your name</label><input id='c1' required></div><div class='f'><label for='c2'>Phone</label><input id='c2' type='tel' required></div><div class='f full'><label for='c3'>Email</label><input id='c3' type='email'></div><div class='f full'><label for='c4'>Message</label><textarea id='c4' rows='5' required></textarea></div><button type='submit' class='btn'>Send message <i data-lucide='arrow-right' width='16'></i></button></form><div class='ok lt2' id='cok'><b>Thank you!</b> Your message was received (demo only, nothing is sent).</div></div><div><iframe class='contact-map' title='Map showing Martyrs’ Memorial +2 in Biratnagar' src='https://maps.google.com/maps?q=Biratnagar%20-10%2C%20South%20of%20Neel%20Sadan%2C%20College%20Road%2C%20Biratnagar%2C%20Nepal&amp;output=embed' loading='lazy' referrerpolicy='no-referrer-when-downgrade'></iframe><h3 style='margin:20px 0 6px'>Visit our campus</h3><p class='lead'>Biratnagar -10, South of Neel Sadan, College Road, Biratnagar, Nepal.</p></div></div></section>`;
+        if (k == "mas")
+          return `<section class='pgs'><div class='wrap'><div class='mas'>${d.map((l, n) => `<div class='gt'><div class='ph ${n % 3 == 1 ? "y" : ""}' data-l='${l}'></div></div>`).join("")}</div></div></section>`;
+        if (k == "back")
+          return `<section class='pgs' style='padding-top:0'><div class='wrap'><a href='${h}' class='btn'>${d}</a></div></section>`;
+        if (k == "steps")
+          return `<section class='pgs soft'><div class='wrap'><h2>${h}</h2><ol class='stp'>${d.map((r, n) => `<li><b>${n + 1}</b><h3>${r[0]}</h3><p>${r[1]}</p></li>`).join("")}</ol></div></section>`;
+        if (k == "cta")
+          return `<section class='pgs dk'><div class='wrap'><h2>${h}</h2><p class='lead'>${d}</p><a href='#apply' class='btn' style='margin-top:24px'>Apply now <i data-lucide='arrow-right' width='16'></i></a></div></section>`;
+        if (k == "txt")
+          return `<section class='pgs'><div class='wrap st'><div class='sp ph crn' data-l='${x}'></div><div><h2>${h}</h2><p class='lead'>${d}</p></div></div></section>`;
+        if (k == "ov")
+          return `<section class='pgs'><div class='wrap'><h2>${h}</h2><div class='ov'>${d.map((i) => `${ocItem(i, ACTH.includes(h))}`).join("")}</div></div></section>`;
+        if (k == "grid")
+          return `<section class='pgs soft'><div class='wrap'><h2>${h}</h2><div class='grid' style='margin-top:0'>${d.map((i) => `<div class='tile'><h3>${i[0]}</h3><p style='color:var(--mute)'>${i[1]}</p></div>`).join("")}</div></div></section>`;
+        if (k == "ppl")
+          return `<section class='pgs'><div class='wrap'><h2>${h}</h2><div class='pp'>${d.map((i, n) => `<div class='pc' tabindex='0'><div class='pm'><div class='ph ${n % 2 ? "y" : ""}' data-l='Photo'></div></div><h3>${i[0]}</h3><small>${i[1]}</small></div>`).join("")}</div></div></section>`;
+        if (k == "list")
+          return `<section class='pgs'><div class='wrap' style='max-width:900px'><h2>${h}</h2>${d.map((i) => `<div class='dl'><div><h3>${i[0]}</h3><small>${i[1]}</small></div><i data-lucide='download'></i></div>`).join("")}</div></section>`;
+        if (k == "facts")
+          return `<section class='pgs' style='padding:0 0 70px'><div class='wrap'><div class='ns'>${d.map((i) => `<div><b>${i[0]}</b><span>${i[1]}</span></div>`).join("")}</div></div></section>`;
+        if (k == "pics")
+          return `<section class='pgs' style='padding-top:0'><div class='wrap'><div class='pi'>${d.map((l, n) => (MP[l] ? `<a class='ph lk' href='#p-${MP[l]}' data-l='${l}' aria-label='${l} photos'></a>` : `<div class='ph crn ${n == 1 ? "y" : ""}' data-l='${l}'></div>`)).join("")}</div></div></section>`;
+        if (k == "sub")
+          return `<section class='pgs soft'><div class='wrap'><h2>${h}</h2><div class='tb'><table><tr><th>Subject</th><th>Type</th><th>Credit hrs</th><th>Marks</th></tr>${d.map((r) => `<tr><td><b>${r[0]}</b></td><td><span class='${r[1] == "Optional" ? "o" : "k"}'>${r[1]}</span></td><td class='c'>${r[2]}</td><td>${r[3]}</td></tr>`).join("")}</table></div><p class='tn'>${x}</p></div></section>`;
+        if (k == "tl")
+          return `<section class='pgs'><div class='wrap' style='max-width:900px'><h2>${h}</h2><ol class='tlv'>${d.map((r) => `<li><span class='tbd'>${r[0]}</span><div class='tc'><h3>${r[1]}</h3><p>${r[2]}</p></div></li>`).join("")}</ol></div></section>`;
+        if (k == "notices")
+          return `<section class='pgs'><div class='wrap' style='max-width:900px'>${notices.map((n) => `<div class='nt'><div class='d'><b>${n[0]}</b><small>${n[1]}</small></div><div><span class='tag'>${n[2]}</span><h3>${n[3]}</h3></div><i data-lucide='download'></i></div>`).join("")}</div></section>`;
+        if (k == "events")
+          return `<section class='pgs'><div class='wrap'>${events.map((e) => `<div class='ev'><b>${e[2]}</b><div><h3>${e[0]}</h3><p>${e[1]}</p></div><i data-lucide='arrow-right'></i></div>`).join("")}</div></section>`;
+      };
+
+      const slug = (n) =>
+        n
+          .toLowerCase()
+          .replace(/&/g, "and")
+          .replace(/[^a-z0-9]+/g, "-")
+          .replace(/^-|-$/g, "");
+      const ACTH = [
+        "Extra-curricular (ECA)",
+        "Co-curricular (CCA)",
+        "Excursions & tours",
+        "Social work",
+      ];
+      const ALAB = [
+        "Preparation",
+        "In action",
+        "Team moment",
+        "Highlights",
+        "Celebration",
+        "Our students",
+        "Guests",
+        "Behind the scenes",
+        "Group photo",
+      ];
+      PG.activities.b.forEach((b) => {
+        if (b[0] == "ov" && ACTH.includes(b[1]))
+          b[2].forEach((i) => {
+            PG["act-" + slug(i[0])] = {
+              t: i[0],
+              s: i[1],
+              u: 1,
+              b: [
+                ["mas", "", ALAB],
+                ["back", "#p-activities", "Back to Student life"],
+              ],
+            };
+          });
+      });
+      const ocItem = (i, a) =>
+        `<${a ? `a href='#p-act-${slug(i[0])}'` : "div"} class='oc'><div class='ph crn' data-l='${i[0]} photo'></div><div class='t'><h3>${i[0]}</h3><p>${i[1]}</p></div></${a ? "a" : "div"}>`;
+      const dlRow = (r) =>
+        `<div class='dr' data-c='${r[3]}' data-t='${(r[0] + " " + r[4]).toLowerCase()}'><div class='fx'><b>${r[1]}</b><span>${r[2]}</span></div><div class='dm'><h3>${r[0]}</h3><p>${r[4]}</p></div><span class='dc'>${r[3]}</span><button class='btn sm' data-dl='${r[0]}'><i data-lucide='download' width='16'></i> Download</button></div>`;
+      const evCard = (e) =>
+        `<article class='ec ${e[7]}'><div class='em'><div class='ph ${e[4] == "Sports" ? "y" : ""}' data-l='${e[2]} photo'></div><div class='ed'><b>${e[0]}</b><span>${e[1]}</span></div></div><div class='eb'><div class='et'><span class='tag'>${e[4]}</span><span class='st ${e[7]}'>${e[7] == "past" ? "Past" : "Upcoming"}</span></div><h3>${e[2]}</h3><p>${e[3]}</p><ul class='emeta'><li><i data-lucide='clock' width='16'></i>${e[5]}</li><li><i data-lucide='map-pin' width='16'></i>${e[6]}</li></ul>${e[7] == "past" ? `<a href='#p-gallery' class='btn sm'>See photos</a>` : `<a href='#p-contact' class='btn sm'>Ask about this event</a>`}</div></article>`;
+      const evCards = (f) => {
+        const l = EVP.filter(
+          (e) =>
+            f == "All" ||
+            (f == "Upcoming" && e[7] == "up") ||
+            (f == "Past" && e[7] == "past") ||
+            e[4] == f,
+        );
+        return l.length
+          ? l.map(evCard).join("")
+          : `<p class='emp'>No events in this group yet.</p>`;
+      };
+      const ntRows = (c) =>
+        notices
+          .filter((n) => c == "All" || n[2] == c)
+          .map(
+            (n) =>
+              `<div class='nw'><div class='nt' data-o tabindex='0' role='button' aria-expanded='false'><div class='d'><b>${n[0]}</b><small>${n[1]}</small></div><div><span class='tag'>${n[2]}</span><h3>${n[3]}</h3></div><i data-lucide='chevron-down'></i></div><div class='nd'><div class='ni'><p>${ND[n[2]]}</p><button class='btn sm' data-dl='${n[3]}'><i data-lucide='download' width='16'></i> Download notice</button></div></div></div>`,
+          )
+          .join("");
+      const chips = (a, k) =>
+        a
+          .map(
+            (c, i) =>
+              `<button ${k}='${c}' class='${i ? "" : "on"}'>${c}</button>`,
+          )
+          .join("");
+      const tlo = new IntersectionObserver(
+        (es) =>
+          es.forEach((e) => {
+            if (e.isIntersecting) {
+              e.target.classList.add("in");
+              tlo.unobserve(e.target);
+            }
+          }),
+        { threshold: 0.2 },
+      );
+      const toast = (m) => {
+        const t = $("#toast");
+        gsap.killTweensOf(t);
+        gsap.set(t, { xPercent: -50 });
+        t.textContent = m;
+        gsap.fromTo(
+          t,
+          { autoAlpha: 0, y: 20 },
+          { autoAlpha: 1, y: 0, duration: 0.3 },
+        );
+        gsap.to(t, { autoAlpha: 0, y: 10, delay: 2.6, duration: 0.3 });
+      };
+      const chipOn = (b) =>
+        b.parentNode
+          .querySelectorAll("button")
+          .forEach((x) => x.classList.toggle("on", x === b));
+      const pop = (q) =>
+        gsap.from(q, {
+          opacity: 0,
+          y: 18,
+          stagger: 0.05,
+          duration: 0.45,
+          ease: "power2.out",
+          clearProps: "all",
+        });
+      const acc = (box, body) => {
+        const o = box.classList.toggle("open");
+        gsap.to(body, {
+          height: o ? "auto" : 0,
+          duration: 0.4,
+          ease: "power2.out",
+          onComplete: () => ScrollTrigger.refresh(),
+        });
+        return o;
+      };
+      function flt(rows, c, q, empty, count) {
+        let n = 0;
+        document.querySelectorAll(rows).forEach((r) => {
+          const ok =
+            (c == "All" || r.dataset.c == c) && r.dataset.t.includes(q);
+          r.hidden = !ok;
+          n += ok;
+        });
+        $(empty).hidden = n > 0;
+        if (count)
+          $(count).textContent = n + (n == 1 ? " document" : " documents");
+      }
+      const dlF = () =>
+        flt(
+          "#dls .dr",
+          $("#dch .on").dataset.dc,
+          $("#dq").value.trim().toLowerCase(),
+          "#de",
+          "#dn",
+        );
+      const faqF = () =>
+        flt(
+          "#fql .faq",
+          $("#fch .on").dataset.fc,
+          $("#fq").value.trim().toLowerCase(),
+          "#fe2",
+        );
+      pgEl.addEventListener("input", (e) => {
+        if (e.target.id == "dq") dlF();
+        if (e.target.id == "fq") faqF();
+      });
+      const tgN = (b) => {
+        const w = b.parentNode;
+        b.setAttribute("aria-expanded", acc(w, w.querySelector(".nd")));
+      };
+      pgEl.addEventListener("click", (e) => {
+        const t = e.target;
+        let b;
+        if ((b = t.closest("[data-ev]"))) {
+          chipOn(b);
+          $("#evg").innerHTML = evCards(b.dataset.ev);
+          lucide.createIcons();
+          pop("#evg .ec");
+        } else if ((b = t.closest("[data-nc]"))) {
+          chipOn(b);
+          $("#npl").innerHTML = ntRows(b.dataset.nc);
+          lucide.createIcons();
+          pop("#npl .nw");
+        } else if ((b = t.closest("[data-dc]"))) {
+          chipOn(b);
+          dlF();
+        } else if ((b = t.closest("[data-fc]"))) {
+          chipOn(b);
+          faqF();
+        } else if ((b = t.closest("[data-dl]")))
+          toast('Demo only: no file is attached to "' + b.dataset.dl + '" yet');
+        else if ((b = t.closest("[data-o]"))) tgN(b);
+        else if ((b = t.closest("#fql .faq button")))
+          acc(b.parentNode, b.parentNode.querySelector(".a"));
+      });
+      pgEl.addEventListener("keydown", (e) => {
+        const b = e.target.closest && e.target.closest("[data-o]");
+        if (b && (e.key == "Enter" || e.key == " ")) {
+          e.preventDefault();
+          tgN(b);
+        }
+      });
+      pgEl.addEventListener("submit", (e) => {
+        if (e.target.id != "cfm") return;
+        e.preventDefault();
+        let bad = 0;
+        ["c1", "c2", "c4"].forEach((id) => {
+          const f = $("#" + id),
+            x = !f.value.trim();
+          f.classList.toggle("er", x);
+          bad += x;
+        });
+        const m = $("#c3"),
+          x = !!m.value && !/^\S+@\S+\.\S+$/.test(m.value);
+        m.classList.toggle("er", x);
+        bad += x;
+        if (bad) return;
+        e.target.style.display = "none";
+        $("#cok").style.display = "block";
+        gsap.from("#cok", { opacity: 0, y: 20, duration: 0.5 });
+      });
+      function route() {
+        const h = location.hash.slice(1),
+          p = h.startsWith("p-") && PG[h.slice(2)];
+        if (p) {
+          pgEl.innerHTML =
+            `<div class='pb'><div class='wrap'><small><a href='#top'>Home</a> / ${p.u ? `<a href='#p-activities'>Student Life</a> / ` : ""}${p.t}</small><h1>${p.t}</h1><p>${p.s}</p></div></div>` +
+            p.b.map(blk).join("");
+          pgEl.hidden = true;
+          pgEl.hidden = false;
+          homeEl.hidden = true;
+          lucide.createIcons();
+          lazyScan(pgEl);
+          pgEl.querySelectorAll(".tlv li,.cm").forEach((el) => tlo.observe(el));
+          $("#apply").hidden = true;
+          $("#cta").hidden = h == "p-contact";
+          ScrollTrigger.refresh();
+          lenis.scrollTo(0, { immediate: true });
+          window.scrollTo(0, 0);
+          gsap.fromTo(
+            pgEl,
+            { opacity: 0, y: 14 },
+            {
+              opacity: 1,
+              y: 0,
+              duration: 0.5,
+              ease: "power2.out",
+              clearProps: "all",
+            },
+          );
+          document.title = p.t + " | Martyrs’ Memorial +2";
+        } else if (!pgEl.hidden) goHome(h);
+      }
+      function goHome(h) {
+        $("#apply").hidden = false;
+        $("#cta").hidden = true;
+        pgEl.hidden = true;
+        homeEl.hidden = false;
+        ScrollTrigger.refresh();
+        setTimeout(() => {
+          const el = h && document.getElementById(h);
+          el
+            ? lenis.scrollTo(el, { immediate: true })
+            : lenis.scrollTo(0, { immediate: true });
+        }, 60);
+      }
+      const rt = (t) => {
+        t = t.toLowerCase();
+        return /admission process/.test(t)
+          ? "admission"
+          : /gallery/.test(t)
+            ? "gallery"
+            : /message/.test(t)
+              ? "message"
+              : /facilit|resource/.test(t)
+                ? "facilities"
+                : /hod|faculty|administration|team/.test(t)
+                  ? "team"
+                  : /alumni/.test(t)
+                    ? "#alumni"
+                    : /^science/.test(t)
+                      ? "science"
+                      : /^management/.test(t)
+                        ? "management"
+                        : /^academic/.test(t)
+                          ? "science"
+                          : /eca|cca|excursion|social|student life/.test(t)
+                            ? "activities"
+                            : /notice/.test(t)
+                              ? "notices"
+                              : /event/.test(t)
+                                ? "events"
+                                : /download|book|form|prospectus|routine|syllabus/.test(
+                                      t,
+                                    )
+                                  ? "downloads"
+                                  : /faq/.test(t)
+                                    ? "faqs"
+                                    : /about|philosoph|director/.test(t)
+                                      ? "about"
+                                      : /contact/.test(t)
+                                        ? "contact"
+                                        : null;
+      };
+      document.querySelectorAll(".dd a,#mm li a").forEach((a) => {
+        const r = rt(a.textContent);
+        if (r) a.setAttribute("href", r[0] == "#" ? r : "#p-" + r);
+      });
+      document.querySelectorAll("#mm a").forEach((a) =>
+        a.addEventListener("click", () => {
+          const h = a.getAttribute("href");
+          if (h.startsWith("#p-"))
+            setTimeout(() => {
+              location.hash = h;
+            }, 0);
+        }),
+      );
+      document.addEventListener("click", (e) => {
+        const a = e.target.closest('a[href^="#"]');
+        if (!a || pgEl.hidden) return;
+        const h = a.getAttribute("href").slice(1);
+        if (!h || h.startsWith("p-") || h == "apply" || h == "join") return;
+        e.preventDefault();
+        try {
+          history.replaceState(null, "", "#" + h);
+        } catch (_) {}
+        goHome(h);
+      });
+      lazyScan();
+      addEventListener("hashchange", route);
+      route();
+    </script>
+  </body>
+</html>
